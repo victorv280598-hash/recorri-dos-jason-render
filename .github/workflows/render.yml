@@ -10,6 +10,9 @@ on:
         required: true
         default: "config/ejemplo.json"
 
+permissions:
+  contents: write
+
 jobs:
   render:
     runs-on: ubuntu-latest
