@@ -20,6 +20,17 @@ button:disabled{opacity:.45}
 a.descarga{display:block;text-align:center;padding:14px;border-radius:10px;background:var(--dorado);color:#14101f;font-weight:800;text-decoration:none}
 video{width:100%;max-height:70vh;background:#000;border-radius:12px}
 small{color:var(--suave)}
+.carga{text-align:center;padding:28px 10px}
+.ojo{width:150px;height:90px;margin:0 auto 14px;border:5px solid #232268;border-radius:50%/60%;position:relative;background:#F4EFE6;animation:pulso 1.6s ease-in-out infinite}
+.ojo::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#232268;animation:mira 2.4s ease-in-out infinite}
+.signo{font-family:Georgia,serif;font-size:44px;color:#A07351;animation:flota 1.8s ease-in-out infinite}
+.barra{height:12px;border:2px solid #232268;border-radius:99px;overflow:hidden;margin:16px auto;max-width:420px;background:#fff}
+.barra i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#A07351,#D2FA1B);animation:corre 1.5s ease-in-out infinite alternate}
+.paso{font-family:Georgia,serif;font-size:18px;color:#232268;min-height:26px}
+@keyframes pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes mira{0%,100%{transform:translateX(-16px)}50%{transform:translateX(16px)}}
+@keyframes flota{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+@keyframes corre{from{margin-left:0}to{margin-left:62%}}
 </style>
 </head>
 <body>
@@ -36,6 +47,7 @@ small{color:var(--suave)}
 </section>
 <section class="panel">
 <button id="render">Enviar JSON al repositorio y renderizar</button>
+<button id="reset" type="button" style="margin-top:10px;background:#232268;color:#F4EFE6">Reset</button>
 <p id="estado"></p>
 <div id="salida"></div>
 </section>
@@ -69,13 +81,42 @@ function validar(){
   return m;
 }
 $("json").addEventListener("input",validar);validar();
+let sondeoActivo=null,rotarActivo=null;
+$("reset").addEventListener("click",()=>{
+  if(sondeoActivo)clearInterval(sondeoActivo);
+  if(rotarActivo)clearInterval(rotarActivo);
+  $("json").value="";$("estado").textContent="";$("salida").innerHTML="";
+  $("validacion").innerHTML="";$("json").focus();
+});
 $("render").addEventListener("click",()=>{
   const m=validar();if(!m)return;
   const url="https://github.com/"+REPO+"/new/main?filename=config/render-actual.json&value="+
     encodeURIComponent(JSON.stringify(m,null,2));
-  $("estado").textContent="Se abre GitHub con tu JSON listo: toca Commit changes. El repositorio renderiza solo y el MP4 queda en Actions como artefacto video-renderizado.";
-  $("salida").innerHTML='<p><a class="descarga" target="_blank" href="https://github.com/'+REPO+'/actions">Ver render y descargar MP4 en Actions</a></p>';
+  const salida=(m.salida||"salida/video.mp4").replace(/^\//,"");
+  const mp4="https://raw.githubusercontent.com/"+REPO+"/main/"+salida;
+  $("estado").textContent="Se abre GitHub con tu JSON listo: toca Commit changes. El repositorio renderiza y el MP4 aparece aquí mismo, en esta interfaz.";
+  $("salida").innerHTML='<div class="carga"><div class="ojo"></div><div class="signo">¿…?</div>'+
+    '<div class="barra"><i></i></div><p class="paso" id="paso">Interpretando tu JSON…</p></div>';
+  const pasos=["Interpretando tu JSON…","Generando las imágenes desde la descripción…",
+    "Generando la voz, una por escena…","Subdividiendo en más escenas…",
+    "Puliendo el MP4 1080×1920…","Casi listo, recorriendo dos veces…"];
+  let pi=0;const rotar=rotarActivo=setInterval(()=>{const el=$("paso");if(el)el.textContent=pasos[++pi%pasos.length]},6000);
   window.open(url,"_blank");
+  const t0=Date.now();
+  const sondeo=sondeoActivo=setInterval(async()=>{
+    try{
+      const r=await fetch(mp4+"?t="+Date.now(),{method:"HEAD"});
+      if(r.ok){
+        clearInterval(sondeo);clearInterval(rotar);
+        $("estado").textContent="Listo: video renderizado y pulido en MP4.";
+        $("salida").innerHTML='<video controls playsinline src="'+mp4+'"></video>'+
+          '<p><a class="descarga" href="'+mp4+'" download>Descargar MP4</a></p>';
+      }else if(Date.now()-t0>600000){
+        clearInterval(sondeo);clearInterval(rotar);
+        $("estado").textContent="El render tarda más de lo normal. Revisa Actions y vuelve a esta página.";
+      }
+    }catch(e){}
+  },15000);
 });
 </script>
 </body>
