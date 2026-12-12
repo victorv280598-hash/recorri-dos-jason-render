@@ -4,54 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recorri-Dos · JSON → MP4</title>
-<style>
-:root{--fondo:#14101f;--panel:#1f1930;--borde:#3a2f55;--texto:#f4efe6;--suave:#b9aed6;--acento:#d2fa1b;--dorado:#e8ae0d;--mal:#ff8a7a}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
-header,main{max-width:900px;margin:0 auto;padding:16px 20px}
-h1{font-size:22px;margin:8px 0}header p{color:var(--suave);margin:0}
-.panel{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:16px;margin-bottom:16px}
-label{display:block;font-size:13px;color:var(--suave);margin:12px 0 4px}
-textarea,input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--borde);background:#171228;color:var(--texto);font-size:14px}
-textarea{min-height:300px;font-family:ui-monospace,monospace;font-size:12px}
-button{padding:12px 18px;border-radius:10px;border:0;background:var(--acento);color:#14101f;font-weight:800;font-size:16px;cursor:pointer;width:100%}
-button:disabled{opacity:.45}
-#estado{white-space:pre-wrap;font-size:14px;color:var(--suave);min-height:24px}
-.ok{color:var(--acento)}.mal{color:var(--mal)}
-a.descarga{display:block;text-align:center;padding:14px;border-radius:10px;background:var(--dorado);color:#14101f;font-weight:800;text-decoration:none}
-video{width:100%;max-height:70vh;background:#000;border-radius:12px}
-small{color:var(--suave)}
-.carga{text-align:center;padding:28px 10px}
-.ojo{width:150px;height:90px;margin:0 auto 14px;border:5px solid #232268;border-radius:50%/60%;position:relative;background:#F4EFE6;animation:pulso 1.6s ease-in-out infinite}
-.ojo::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#232268;animation:mira 2.4s ease-in-out infinite}
-.signo{font-family:Georgia,serif;font-size:44px;color:#A07351;animation:flota 1.8s ease-in-out infinite}
-.barra{height:12px;border:2px solid #232268;border-radius:99px;overflow:hidden;margin:16px auto;max-width:420px;background:#fff}
-.barra i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#A07351,#D2FA1B);animation:corre 1.5s ease-in-out infinite alternate}
-.paso{font-family:Georgia,serif;font-size:18px;color:#232268;min-height:26px}
-@keyframes pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@keyframes mira{0%,100%{transform:translateX(-16px)}50%{transform:translateX(16px)}}
-@keyframes flota{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
-@keyframes corre{from{margin-left:0}to{margin-left:62%}}
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#f4efe6;font-family:system-ui,sans-serif;
+background-image:linear-gradient(#0b0b10b8,#0b0b10d9),url('assets/fondo.jpg');background-size:cover;background-position:center;background-attachment:fixed}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid #ffffff1c;background:#101017}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#e8ae0d,#a07351);display:grid;place-items:center;color:#14101f;font-weight:900}
+header h1{font-size:18px;margin:0;letter-spacing:.06em}header small{color:#b9b2a4}
+main{display:grid;grid-template-columns:minmax(320px,1.15fr) minmax(260px,.85fr);gap:22px;padding:22px;max-width:1240px;margin:auto}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.panel{background:#15151d;border:1px solid #ffffff22;border-radius:18px;padding:20px;box-shadow:0 18px 50px #0009}
+.panel h2{margin:0 0 4px;font-size:15px;letter-spacing:.08em}.sub{color:#b9b2a4;font-size:13px;margin:0 0 14px}
+textarea{width:100%;min-height:430px;background:#0d0d13;color:#d8f7a8;border:1px solid #ffffff22;border-radius:12px;padding:14px;font:13px/1.55 ui-monospace,monospace}
+button{padding:14px 18px;border-radius:12px;border:0;background:linear-gradient(90deg,#f2b51d,#e8ae0d);color:#14101f;font-weight:900;font-size:16px;cursor:pointer;width:100%;box-shadow:0 0 24px #e8ae0d55}
+#reset{background:#232268;color:#f4efe6;box-shadow:none;margin-top:10px}
+.preview{aspect-ratio:9/16;max-height:72vh;margin:auto;border-radius:20px;border:1px solid #e8ae0d66;overflow:hidden;position:relative;
+background:radial-gradient(circle at 70% 20%,#e8ae0d55,transparent 42%),radial-gradient(circle at 20% 85%,#a0735166,transparent 45%),linear-gradient(160deg,#1b1408,#0b0b10 65%)}
+.preview video{width:100%;height:100%;object-fit:cover;background:#000}
+.carga{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px}
+.anillo{width:150px;height:150px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:900;color:#f2b51d;
+background:conic-gradient(#f2b51d var(--p,12%),#ffffff22 0);-webkit-mask:radial-gradient(circle,transparent 58%,#000 59%);mask:radial-gradient(circle,transparent 58%,#000 59%)}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-weight:900;color:#f2b51d;pointer-events:none}
+.onda{font-size:26px;letter-spacing:6px;color:#e8ae0d;animation:pulso 1.4s ease-in-out infinite}
+.paso{font-family:Georgia,serif;font-size:19px;margin:14px 0 4px}.detalle{color:#cfc7b4;font-size:14px}
+.pipeline{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.pipeline span{border:1px solid #e8ae0d77;color:#f2d492;border-radius:99px;padding:6px 12px;font-size:13px}
+.pipeline span.on{background:#e8ae0d;color:#14101f;font-weight:800}
+#validacion .ok{color:#d2fa1b}#validacion .mal{color:#ffb3a7}
+.descarga{display:inline-block;margin-top:14px;background:#232268;color:#f4efe6;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:800}
+@keyframes pulso{0%,100%{opacity:.45;transform:scaleY(.8)}50%{opacity:1;transform:scaleY(1.15)}}
 </style>
 </head>
-<body>
-<header>
-<h1>Recorri-Dos · JSON → MP4</h1>
-<p>Pega tu JSON. El repositorio lo interpreta y traduce: genera las imágenes desde descripcion_visual, la voz desde narracion y te entrega el MP4 100% fiel: 1080×1920, 30 fps, duración exacta, una voz por escena sin encimados. Sin adjuntar imágenes. Sin token.</p>
-<p><small>Autor: Victor Jose Vazquez Preciado</small></p>
-</header>
+<body><header><div class="logo">▶</div><div><h1>RECORRI-DOS · JSON → MP4</h1><small>El repositorio interpreta y traduce tu JSON</small></div></header>
 <main>
-<section class="panel">
-<label>1 · Tu JSON</label>
+<section class="panel"><h2>PARÁMETROS JSON</h2><p class="sub">Pega tu manifiesto completo. El repositorio genera la imagen de impacto, la voz y el MP4 pulido, con textura de grabado en pergamino. Sin adjuntos. Sin token.</p>
 <textarea id="json" spellcheck="false"></textarea>
 <div id="validacion"></div>
-</section>
-<section class="panel">
-<button id="render">Enviar JSON al repositorio y renderizar</button>
-<button id="reset" type="button" style="margin-top:10px;background:#232268;color:#F4EFE6">Reset</button>
-<p id="estado"></p>
-<div id="salida"></div>
-</section>
-</main>
+<button id="render">✦ Renderizar MP4</button>
+<button id="reset" type="button">Reset</button>
+<p id="estado"></p></section>
+<section class="panel"><h2>VISTA PREVIA</h2><p class="sub">Procesando pipeline: frames · audio · render</p>
+<div class="pipeline"><span id="p1">Interpretando JSON</span><span id="p2">Generando frames</span><span id="p3">Sincronizando audio</span><span id="p4">Renderizando</span></div>
+<div class="preview" id="salida"><div class="carga"><div class="onda">▂▅▇▅▂</div><p class="paso">Tu video aparece aquí</p><p class="detalle">9:16 · 1080×1920 · 30 fps</p></div></div>
+</section></main>
 <script>
 const REPO="victorv280598-hash/recorri-dos-jason-render";
 const CIERRE="Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria";
@@ -95,12 +88,20 @@ $("render").addEventListener("click",()=>{
   const salida=(m.salida||"salida/video.mp4").replace(/^\//,"");
   const mp4="https://raw.githubusercontent.com/"+REPO+"/main/"+salida;
   $("estado").textContent="Se abre GitHub con tu JSON listo: toca Commit changes. El repositorio renderiza y el MP4 aparece aquí mismo, en esta interfaz.";
-  $("salida").innerHTML='<div class="carga"><div class="ojo"></div><div class="signo">¿…?</div>'+
-    '<div class="barra"><i></i></div><p class="paso" id="paso">Interpretando tu JSON…</p></div>';
+  $("salida").innerHTML='<div class="carga"><div style="position:relative;width:150px;height:150px;margin:auto">'+
+    '<div class="anillo" id="anillo"></div><div class="pct" id="pct">8%</div></div>'+
+    '<div class="onda">▂▅▇▅▂</div><p class="paso" id="paso">Creando video…</p>'+
+    '<p class="detalle" id="detalle">Procesando escenas</p></div>';
+  ["p1","p2","p3","p4"].forEach((id,i)=>setTimeout(()=>{const el=$(id);if(el)el.classList.add("on")},i*9000));
   const pasos=["Interpretando tu JSON…","Generando las imágenes desde la descripción…",
     "Generando la voz, una por escena…","Subdividiendo en más escenas…",
     "Puliendo el MP4 1080×1920…","Casi listo, recorriendo dos veces…"];
-  let pi=0;const rotar=rotarActivo=setInterval(()=>{const el=$("paso");if(el)el.textContent=pasos[++pi%pasos.length]},6000);
+  let pi=0;const tIni=Date.now();const rotar=rotarActivo=setInterval(()=>{
+    const el=$("detalle");if(el)el.textContent=pasos[++pi%pasos.length];
+    const pct=Math.min(94,8+Math.floor((Date.now()-tIni)/900));
+    const a=$("anillo"),pc=$("pct");
+    if(a)a.style.setProperty("--p",pct+"%");if(pc)pc.textContent=pct+"%";
+  },3000);
   window.open(url,"_blank");
   const t0=Date.now();
   const sondeo=sondeoActivo=setInterval(async()=>{
@@ -109,8 +110,8 @@ $("render").addEventListener("click",()=>{
       if(r.ok){
         clearInterval(sondeo);clearInterval(rotar);
         $("estado").textContent="Listo: video renderizado y pulido en MP4.";
-        $("salida").innerHTML='<video controls playsinline src="'+mp4+'"></video>'+
-          '<p><a class="descarga" href="'+mp4+'" download>Descargar MP4</a></p>';
+        $("salida").innerHTML='<video controls playsinline src="'+mp4+'"></video>';
+        $("estado").innerHTML='Listo: video renderizado y pulido en MP4. <a class="descarga" href="'+mp4+'" download>Exportar MP4</a>';
       }else if(Date.now()-t0>600000){
         clearInterval(sondeo);clearInterval(rotar);
         $("estado").textContent="El render tarda más de lo normal. Revisa Actions y vuelve a esta página.";
