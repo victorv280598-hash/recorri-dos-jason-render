@@ -104,56 +104,90 @@ def avisos_requerimientos(m):
     return avisos
 
 
-def generar_imagen(e, destino, w, h):
-    """El JSON trae la descripción visual: el repositorio genera la imagen.
+def generar_imagen(e, destino, w, h, manifiesto=None):
+    """El renderizador piensa la imagen de impacto desde el JSON.
 
-    Arte editorial procedural en pergamino con la paleta de la escena,
-    formas amplias y gradientes suaves, sin micro-patrones.
+    Lee descripcion_visual, palabra_gancho, efecto y el vector de color;
+    compone un sujeto grande y de alto contraste sobre pergamino, formas
+    amplias y gradientes suaves, sin micro-patrones. El ojo es solo un
+    motivo más, no la plantilla.
     """
     from PIL import Image, ImageDraw
+    m = manifiesto or {}
     desc = (e.get("descripcion_visual") or "").lower()
-    crema, azul, ambar, lima = (244,239,230), (35,34,104), (160,115,81), (210,250,27)
+    gancho = (e.get("palabra_gancho") or "").lower()
+    efecto = (e.get("efecto") or "").lower()
+    texto = desc + " " + gancho + " " + efecto
+    def rgb(hexv, defecto):
+        try:
+            v = hexv.lstrip("#"); return tuple(int(v[i:i+2], 16) for i in (0, 2, 4))
+        except Exception:
+            return defecto
+    vec = m.get("vector_495_puente") or {}
+    crema = (244, 239, 230); azul = (35, 34, 104)
+    ambar = rgb((vec.get("origen") or {}).get("hex", ""), (160, 115, 81))
+    lima = rgb((vec.get("destino") or {}).get("hex", ""), (210, 250, 27))
+    dorado = (232, 174, 13)
     img = Image.new("RGB", (w, h), crema)
     d = ImageDraw.Draw(img, "RGBA")
-    for y in range(h):  # gradiente amplio crema -> ámbar suave
+    oscuro = any(k in texto for k in ("noche", "medianoche", "alarma", "miedo",
+                                      "desincron", "desgaste", "pulsacion"))
+    fondo = azul if oscuro else crema
+    for y in range(h):
         t = y / h
-        d.line([(0, y), (w, y)], fill=(int(crema[0]+(ambar[0]-crema[0])*t*0.35),
-               int(crema[1]+(ambar[1]-crema[1])*t*0.35),
-               int(crema[2]+(ambar[2]-crema[2])*t*0.35)))
+        c = tuple(int(fondo[i] + (ambar[i]-fondo[i]) * t * 0.30) for i in range(3))
+        d.line([(0, y), (w, y)], fill=c)
     cx, cy = w//2, h//2
-    if any(k in desc for k in ("rostro", "ojos", "cara")):
-        d.ellipse([cx-380, cy-560, cx+380, cy+560], fill=azul+(235,))
-        for dx in (-170, 170):
-            d.ellipse([cx+dx-110, cy-190, cx+dx+110, cy+30], fill=crema)
-            d.ellipse([cx+dx-45, cy-125, cx+dx+45, cy-35], fill=(20,16,31))
-        d.arc([cx-180, cy+120, cx+180, cy+420], 20, 160, fill=crema, width=18)
-    elif any(k in desc for k in ("cerebro", "supraquiasm", "hipotálamo", "núcleo")):
-        d.ellipse([cx-420, cy-380, cx+420, cy+380], outline=azul, width=26)
-        d.ellipse([cx-90, cy-40, cx+90, cy+140], fill=lima)
-        d.ellipse([cx-320, cy-260, cx+320, cy+260], outline=ambar, width=10)
-    elif any(k in desc for k in ("vela", "faro", "medianoche")):
-        d.polygon([(cx, cy-520), (cx+520, cy+200), (cx-520, cy+200)], fill=ambar+(110,))
-        d.rectangle([cx-70, cy-80, cx+70, cy+520], fill=azul)
-        d.ellipse([cx-55, cy-260, cx+55, cy-60], fill=(232,174,13))
-    elif any(k in desc for k in ("reloj de arena", "engranaje", "hígado")):
-        d.polygon([(cx-320, cy-520), (cx+320, cy-520), (cx, cy)], outline=ambar, width=22)
-        d.polygon([(cx-320, cy+520), (cx+320, cy+520), (cx, cy)], outline=ambar, width=22)
-        d.ellipse([cx-120, cy+240, cx+120, cy+480], fill=ambar+(200,))
-    elif any(k in desc for k in ("amanecer", "exhala", "solar")):
-        d.ellipse([cx-340, cy-340, cx+340, cy+340], fill=lima+(220,))
-        d.ellipse([cx-200, cy-200, cx+200, cy+200], fill=(232,174,13,235))
-        d.rectangle([0, cy+340, w, h], fill=azul+(235,))
-    elif any(k in desc for k in ("emblema", "circular")):
-        for r, col in ((420, azul), (330, ambar), (240, lima)):
-            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=col, width=20)
-        d.ellipse([cx-70, cy-70, cx+70, cy+70], fill=lima)
-    else:
-        d.ellipse([cx-420, cy-420, cx+420, cy+420], fill=azul+(200,))
-        d.ellipse([cx-260, cy-260, cx+260, cy+260], fill=ambar+(200,))
-        d.ellipse([cx-110, cy-110, cx+110, cy+110], fill=lima)
+    # Resplandor de impacto detrás del sujeto
+    for r in range(560, 120, -40):
+        d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=lima+(14,))
+    tinta = crema if oscuro else azul
+    if any(k in texto for k in ("cerebro", "supraquiasm", "hipotálamo", "núcleo",
+                                 "mente", "prefrontal", "amígdala", "neuro")):
+        d.ellipse([cx-440, cy-400, cx+440, cy+400], outline=tinta, width=30)
+        d.arc([cx-320, cy-300, cx+60, cy+80], 90, 330, fill=ambar, width=18)
+        d.arc([cx-40, cy-80, cx+340, cy+300], 270, 150, fill=ambar, width=18)
+        d.ellipse([cx-100, cy-60, cx+100, cy+140], fill=lima)
+    elif any(k in texto for k in ("vela", "faro", "luz azul", "pantalla")):
+        d.polygon([(cx, cy-560), (cx+560, cy+260), (cx-560, cy+260)], fill=ambar+(120,))
+        d.rectangle([cx-80, cy-60, cx+80, cy+560], fill=tinta)
+        d.ellipse([cx-60, cy-300, cx+60, cy-80], fill=dorado)
+    elif any(k in texto for k in ("reloj de arena", "engranaje", "jet lag",
+                                   "hígado", "intestino", "deuda")):
+        d.polygon([(cx-340, cy-560), (cx+340, cy-560), (cx, cy)], outline=ambar, width=26)
+        d.polygon([(cx-340, cy+560), (cx+340, cy+560), (cx, cy)], outline=ambar, width=26)
+        d.line([(cx, cy-420), (cx, cy+300)], fill=dorado, width=14)
+        d.ellipse([cx-140, cy+260, cx+140, cy+520], fill=ambar+(220,))
+    elif any(k in texto for k in ("amanecer", "solar", "exhala", "sincron",
+                                   "calma", "respira", "dormir", "sueño")):
+        d.ellipse([cx-360, cy-360, cx+360, cy+360], fill=lima+(230,))
+        d.ellipse([cx-220, cy-220, cx+220, cy+220], fill=dorado+(240,))
+        d.rectangle([0, cy+360, w, h], fill=azul+(240,))
+        d.arc([cx-300, cy-120, cx+300, cy+300], 20, 160, fill=azul, width=20)
+    elif any(k in texto for k in ("emblema", "circular", "recorri", "sello")):
+        for r, col in ((440, tinta), (350, ambar), (260, lima)):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=col, width=22)
+        d.ellipse([cx-80, cy-80, cx+80, cy+80], fill=lima)
+    elif any(k in texto for k in ("rostro", "ojos", "cara", "mirada", "reloj interno")):
+        d.ellipse([cx-400, cy-580, cx+400, cy+580], fill=azul+(245,))
+        for dx in (-180, 180):
+            d.ellipse([cx+dx-120, cy-210, cx+dx+120, cy+30], fill=crema)
+            d.ellipse([cx+dx-50, cy-140, cx+dx+50, cy-40], fill=(20, 16, 31))
+        d.arc([cx-200, cy+120, cx+200, cy+440], 20, 160, fill=crema, width=20)
+    elif any(k in texto for k in ("corazón", "pecho", "pulso", "sangre")):
+        d.ellipse([cx-360, cy-380, cx-20, cy-40], fill=(178, 34, 52, 240))
+        d.ellipse([cx+20, cy-380, cx+360, cy-40], fill=(178, 34, 52, 240))
+        d.polygon([(cx-330, cy-160), (cx+330, cy-160), (cx, cy+520)], fill=(178, 34, 52, 240))
+        d.line([(cx-420, cy), (cx-160, cy), (cx-60, cy-180), (cx+60, cy+180),
+                (cx+160, cy), (cx+420, cy)], fill=lima, width=18)
+    else:  # impacto abstracto desde la palabra gancho
+        d.ellipse([cx-440, cy-440, cx+440, cy+440], fill=azul+(215,))
+        d.ellipse([cx-300, cy-300, cx+300, cy+300], fill=ambar+(215,))
+        d.ellipse([cx-150, cy-150, cx+150, cy+150], fill=lima)
     destino.parent.mkdir(parents=True, exist_ok=True)
     img.save(destino, quality=92)
     return destino
+
 
 
 def main():
@@ -192,11 +226,13 @@ def main():
         if float(e.get("duracion", 0)) <= 0:
             sys.exit(f"Escena {i+1}: duración debe ser mayor que 0")
         ruta = e.get("video") or e.get("imagen")
-        if ruta and not (ROOT / ruta).exists():
-            ruta = None  # se genera desde descripcion_visual
+        if e.get("descripcion_visual"):
+            ruta = None  # la imagen de impacto se piensa desde el JSON
+        elif ruta and not (ROOT / ruta).exists():
+            ruta = None
         if not ruta:
             destino = ROOT / "assets" / f"generada-{i+1:02d}.jpg"
-            generar_imagen(e, destino, w, h)
+            generar_imagen(e, destino, w, h, m)
             e["imagen"] = str(destino.relative_to(ROOT))
     total = sum(float(e["duracion"]) for e in escenas)
     salida = ROOT / m.get("salida", f"output/{m.get('id', 'video')}.mp4")
