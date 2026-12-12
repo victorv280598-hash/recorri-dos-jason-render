@@ -184,6 +184,21 @@ def generar_imagen(e, destino, w, h, manifiesto=None):
         d.ellipse([cx-440, cy-440, cx+440, cy+440], fill=azul+(215,))
         d.ellipse([cx-300, cy-300, cx+300, cy+300], fill=ambar+(215,))
         d.ellipse([cx-150, cy-150, cx+150, cy+150], fill=lima)
+    # Textura de pergamino envejecido: manchas amplias, borde quemado
+    # suave y marco ornamental de grabado, sin micro-patrones.
+    import random
+    rng = random.Random(hash(desc) & 0xffff)
+    for _ in range(46):
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        r = rng.uniform(90, 340)
+        tono = rng.choice([(160, 115, 81), (232, 174, 13), (120, 84, 52)])
+        d.ellipse([x-r, y-r*0.7, x+r, y+r*0.7], fill=tono+(16,))
+    for inset, ancho in ((34, 5), (52, 2), (86, 3)):
+        d.rectangle([inset, inset, w-inset, h-inset],
+                    outline=(92, 64, 38, 210), width=ancho)
+    for x, y in ((86, 86), (w-86, 86), (86, h-86), (w-86, h-86)):
+        d.ellipse([x-26, y-26, x+26, y+26], outline=(92, 64, 38, 220), width=4)
+        d.ellipse([x-8, y-8, x+8, y+8], fill=(160, 115, 81, 220))
     destino.parent.mkdir(parents=True, exist_ok=True)
     img.save(destino, quality=92)
     return destino
@@ -286,6 +301,19 @@ def main():
                     f"crop={w*2}:{h*2}:x='{xoff}':y='(ih-oh)/2',"
                     f"zoompan=z='min(1+({zoom}-1)*on/{frames},{zoom})'"
                     f":d={frames}:s={w}x{h}:fps={fps}")
+        # Textura y animación de la casa: grabado anatómico sobre
+        # pergamino envejecido, resplandor dorado que respira, destellos
+        # violetas, viñeta y grano suave, como las piezas de referencia.
+        base += (",curves=r='0/0.08 0.5/0.58 1/1':g='0/0.05 0.5/0.52 1/0.96'"
+                 ":b='0/0.02 0.5/0.42 1/0.82'"
+                 ",eq=saturation=1.18:contrast=1.08:brightness=0.02"
+                 f",split[a{i}][b{i}];[b{i}]gblur=sigma=42"
+                 ",eq=brightness=0.10:saturation=1.35"
+                 f"[g{i}];[a{i}][g{i}]blend=all_mode=screen:all_opacity=0.38"
+                 ",vignette=angle=PI/4.2"
+                 ",noise=alls=5:allf=t+u"
+                 ",unsharp=5:5:0.55:5:5:0.0"
+                 f",fade=t=in:st=0:d=0.45,fade=t=out:st={max(0, dur-0.45):.2f}:d=0.45")
         if m.get("subtitulos") and e.get("texto"):
             palabras = e["texto"].split()
             bloque = int(m.get("subtitulos_palabras", 3))
