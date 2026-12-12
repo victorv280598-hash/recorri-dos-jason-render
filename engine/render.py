@@ -104,6 +104,101 @@ def avisos_requerimientos(m):
     return avisos
 
 
+def _grabado(d, cx, cy, texto, tinta, ambar, lima, dorado, crema, oscuro, w, h):
+    """Grabado anatómico a tinta: silueta con sombreado de líneas finas
+    cruzadas, contornos repetidos y destellos dorados/violetas, como las
+    piezas de referencia de Victor."""
+    import math, random
+    rng = random.Random(hash(texto) & 0xffff)
+    # Destellos dorados y violetas alrededor del sujeto
+    for _ in range(90):
+        ang, rad = rng.uniform(0, 6.283), rng.uniform(300, 620)
+        x, y = cx + rad*math.cos(ang), cy + rad*math.sin(ang)*1.25
+        r = rng.uniform(2, 7)
+        col = rng.choice([dorado, (168, 130, 255), crema])
+        d.ellipse([x-r, y-r, x+r, y+r], fill=col+(rng.randint(90, 220),))
+    def silueta(puntos, relleno):
+        d.polygon(puntos, fill=relleno)
+    def sombreado(x0, y0, x1, y1, paso=16, angulo=0.6):
+        # líneas finas de grabado dentro de la caja del sujeto
+        for k in range(-int((y1-y0)), int(x1-x0), paso):
+            xa, ya = x0+k, y0
+            xb, yb = xa+(y1-y0)*angulo, y1
+            d.line([(xa, ya), (xb, yb)], fill=tinta+(70,), width=2)
+    if any(k in texto for k in ("cerebro", "supraquiasm", "hipotálamo", "núcleo",
+                                 "mente", "prefrontal", "amígdala", "neuro")):
+        d.ellipse([cx-450, cy-420, cx+450, cy+420], fill=(58, 48, 38, 255))
+        sombreado(cx-430, cy-400, cx+430, cy+400)
+        for i in range(26):  # circunvoluciones
+            x = cx + rng.uniform(-360, 360); y = cy + rng.uniform(-330, 330)
+            r = rng.uniform(50, 130)
+            d.arc([x-r, y-r*0.7, x+r, y+r*0.7], rng.uniform(0, 180),
+                  rng.uniform(180, 360), fill=crema+(190,), width=4)
+        d.ellipse([cx-450, cy-420, cx+450, cy+420], outline=tinta, width=8)
+        d.ellipse([cx-95, cy-55, cx+95, cy+135], fill=lima+(255,))
+        for dx in (-120, 120):  # nervio óptico
+            d.line([(cx+dx, cy+330), (cx, cy+90)], fill=dorado, width=10)
+    elif any(k in texto for k in ("corazón", "pecho", "pulso", "sangre")):
+        silueta([(cx-380, cy-180), (cx, cy+560), (cx+380, cy-180),
+                 (cx+240, cy-460), (cx, cy-300), (cx-240, cy-460)], (96, 38, 44, 255))
+        sombreado(cx-360, cy-440, cx+360, cy+540)
+        for i in range(14):
+            y = cy-380+i*62
+            d.arc([cx-330, y, cx+330, y+180], 15, 165, fill=(255, 190, 170, 170), width=4)
+        d.line([(cx-460, cy), (cx-170, cy), (cx-70, cy-190), (cx+70, cy+190),
+                (cx+170, cy), (cx+460, cy)], fill=lima, width=14)
+    elif any(k in texto for k in ("rostro", "ojos", "cara", "mirada", "reloj interno")):
+        d.ellipse([cx-410, cy-600, cx+410, cy+600], fill=(52, 44, 40, 255))
+        sombreado(cx-390, cy-580, cx+390, cy+580)
+        for dx in (-185, 185):
+            d.ellipse([cx+dx-135, cy-230, cx+dx+135, cy+40], fill=crema+(255,))
+            d.ellipse([cx+dx-58, cy-160, cx+dx+58, cy-44], fill=(24, 18, 34, 255))
+            d.ellipse([cx+dx-16, cy-128, cx+dx+16, cy-96], fill=dorado+(255,))
+            d.arc([cx+dx-170, cy-330, cx+dx+170, cy-60], 200, 340, fill=tinta, width=16)
+        d.line([(cx, cy-60), (cx-42, cy+220), (cx+52, cy+220)], fill=crema+(200,), width=8)
+        d.arc([cx-210, cy+170, cx+210, cy+500], 25, 155, fill=crema+(220,), width=12)
+    elif any(k in texto for k in ("vela", "faro", "luz azul", "pantalla", "medianoche")):
+        d.polygon([(cx, cy-600), (cx+580, cy+300), (cx-580, cy+300)], fill=ambar+(110,))
+        silueta([(cx-95, cy-40), (cx+95, cy-40), (cx+140, cy+600), (cx-140, cy+600)],
+                (52, 44, 40, 255))
+        sombreado(cx-130, cy-30, cx+130, cy+590)
+        d.ellipse([cx-70, cy-340, cx+70, cy-90], fill=dorado+(255,))
+        d.ellipse([cx-34, cy-270, cx+34, cy-130], fill=(255, 244, 200, 255))
+    elif any(k in texto for k in ("reloj de arena", "engranaje", "jet lag",
+                                   "hígado", "intestino", "deuda")):
+        for signo in (-1, 1):
+            silueta([(cx-360, cy+signo*580), (cx+360, cy+signo*580), (cx, cy)],
+                    (74, 56, 40, 255))
+        sombreado(cx-340, cy-560, cx+340, cy+560)
+        d.line([(cx, cy-450), (cx, cy+330)], fill=dorado, width=14)
+        d.ellipse([cx-150, cy+280, cx+150, cy+540], fill=ambar+(240,))
+        for r in (470, 540):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=tinta+(160,), width=5)
+    elif any(k in texto for k in ("amanecer", "solar", "exhala", "sincron",
+                                   "calma", "respira", "dormir", "sueño")):
+        for r in range(520, 200, -46):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=dorado+(150,), width=5)
+        d.ellipse([cx-300, cy-300, cx+300, cy+300], fill=(240, 196, 92, 255))
+        sombreado(cx-290, cy-290, cx+290, cy+290, paso=20)
+        d.arc([cx-320, cy-140, cx+320, cy+340], 20, 160, fill=tinta, width=14)
+        d.rectangle([0, cy+430, w, h], fill=(35, 34, 104, 235))
+    elif any(k in texto for k in ("emblema", "circular", "recorri", "sello")):
+        for r, col in ((470, tinta), (390, ambar), (310, dorado), (230, lima)):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=col+(230,), width=7)
+        for i in range(12):
+            ang = i*0.5236
+            d.line([(cx+230*math.cos(ang), cy+230*math.sin(ang)),
+                    (cx+470*math.cos(ang), cy+470*math.sin(ang))],
+                   fill=tinta+(140,), width=4)
+        d.ellipse([cx-85, cy-85, cx+85, cy+85], fill=lima+(255,))
+    else:
+        d.ellipse([cx-450, cy-450, cx+450, cy+450], fill=(58, 48, 38, 255))
+        sombreado(cx-430, cy-430, cx+430, cy+430)
+        for r in (360, 280, 200):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=crema+(180,), width=5)
+        d.ellipse([cx-110, cy-110, cx+110, cy+110], fill=lima+(255,))
+
+
 def generar_imagen(e, destino, w, h, manifiesto=None):
     """El renderizador piensa la imagen de impacto desde el JSON.
 
@@ -138,52 +233,9 @@ def generar_imagen(e, destino, w, h, manifiesto=None):
         c = tuple(int(fondo[i] + (ambar[i]-fondo[i]) * t * 0.30) for i in range(3))
         d.line([(0, y), (w, y)], fill=c)
     cx, cy = w//2, h//2
-    # Resplandor de impacto detrás del sujeto
-    for r in range(560, 120, -40):
-        d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=lima+(14,))
+    _grabado(d, cx, cy, texto, azul if not oscuro else crema, ambar, lima,
+             dorado, crema, oscuro, w, h)
     tinta = crema if oscuro else azul
-    if any(k in texto for k in ("cerebro", "supraquiasm", "hipotálamo", "núcleo",
-                                 "mente", "prefrontal", "amígdala", "neuro")):
-        d.ellipse([cx-440, cy-400, cx+440, cy+400], outline=tinta, width=30)
-        d.arc([cx-320, cy-300, cx+60, cy+80], 90, 330, fill=ambar, width=18)
-        d.arc([cx-40, cy-80, cx+340, cy+300], 270, 150, fill=ambar, width=18)
-        d.ellipse([cx-100, cy-60, cx+100, cy+140], fill=lima)
-    elif any(k in texto for k in ("vela", "faro", "luz azul", "pantalla")):
-        d.polygon([(cx, cy-560), (cx+560, cy+260), (cx-560, cy+260)], fill=ambar+(120,))
-        d.rectangle([cx-80, cy-60, cx+80, cy+560], fill=tinta)
-        d.ellipse([cx-60, cy-300, cx+60, cy-80], fill=dorado)
-    elif any(k in texto for k in ("reloj de arena", "engranaje", "jet lag",
-                                   "hígado", "intestino", "deuda")):
-        d.polygon([(cx-340, cy-560), (cx+340, cy-560), (cx, cy)], outline=ambar, width=26)
-        d.polygon([(cx-340, cy+560), (cx+340, cy+560), (cx, cy)], outline=ambar, width=26)
-        d.line([(cx, cy-420), (cx, cy+300)], fill=dorado, width=14)
-        d.ellipse([cx-140, cy+260, cx+140, cy+520], fill=ambar+(220,))
-    elif any(k in texto for k in ("amanecer", "solar", "exhala", "sincron",
-                                   "calma", "respira", "dormir", "sueño")):
-        d.ellipse([cx-360, cy-360, cx+360, cy+360], fill=lima+(230,))
-        d.ellipse([cx-220, cy-220, cx+220, cy+220], fill=dorado+(240,))
-        d.rectangle([0, cy+360, w, h], fill=azul+(240,))
-        d.arc([cx-300, cy-120, cx+300, cy+300], 20, 160, fill=azul, width=20)
-    elif any(k in texto for k in ("emblema", "circular", "recorri", "sello")):
-        for r, col in ((440, tinta), (350, ambar), (260, lima)):
-            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=col, width=22)
-        d.ellipse([cx-80, cy-80, cx+80, cy+80], fill=lima)
-    elif any(k in texto for k in ("rostro", "ojos", "cara", "mirada", "reloj interno")):
-        d.ellipse([cx-400, cy-580, cx+400, cy+580], fill=azul+(245,))
-        for dx in (-180, 180):
-            d.ellipse([cx+dx-120, cy-210, cx+dx+120, cy+30], fill=crema)
-            d.ellipse([cx+dx-50, cy-140, cx+dx+50, cy-40], fill=(20, 16, 31))
-        d.arc([cx-200, cy+120, cx+200, cy+440], 20, 160, fill=crema, width=20)
-    elif any(k in texto for k in ("corazón", "pecho", "pulso", "sangre")):
-        d.ellipse([cx-360, cy-380, cx-20, cy-40], fill=(178, 34, 52, 240))
-        d.ellipse([cx+20, cy-380, cx+360, cy-40], fill=(178, 34, 52, 240))
-        d.polygon([(cx-330, cy-160), (cx+330, cy-160), (cx, cy+520)], fill=(178, 34, 52, 240))
-        d.line([(cx-420, cy), (cx-160, cy), (cx-60, cy-180), (cx+60, cy+180),
-                (cx+160, cy), (cx+420, cy)], fill=lima, width=18)
-    else:  # impacto abstracto desde la palabra gancho
-        d.ellipse([cx-440, cy-440, cx+440, cy+440], fill=azul+(215,))
-        d.ellipse([cx-300, cy-300, cx+300, cy+300], fill=ambar+(215,))
-        d.ellipse([cx-150, cy-150, cx+150, cy+150], fill=lima)
     # Textura de pergamino envejecido: manchas amplias, borde quemado
     # suave y marco ornamental de grabado, sin micro-patrones.
     import random
