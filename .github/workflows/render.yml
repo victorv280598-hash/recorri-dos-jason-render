@@ -25,4 +25,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: video-renderizado
-          path: output/*.mp4
+          path: salida/*.mp4
