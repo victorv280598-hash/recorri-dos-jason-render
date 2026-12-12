@@ -1,0 +1,90 @@
+{
+  "indice_proyecto": {
+    "id_trazable": "[VID-REC-20261211, 3]",
+    "titulo": "Recorri-Dos · Ritmo Circadiano y Núcleo Supraquiasmático (Vector 04)",
+    "version": "10.1-80s",
+    "idioma": "es-MX",
+    "duracion_estimada_seg": 80.0
+  },
+  "salida": "salida/recorri-dos-001.mp4",
+  "configuracion_tecnica": {
+    "resolucion": "1080x1920",
+    "fps": 30,
+    "formato_salida": "mp4"
+  },
+  "escenas": [
+    {
+      "id": 1,
+      "duracion_s": 3.5,
+      "palabra_gancho": "RELOJ",
+      "texto_en_pantalla": "«¿Sabías que tu reloj…»",
+      "narracion": "¿Sabías que tu reloj interno se desajusta?",
+      "imagen": "assets/recorri-001-escena-01.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "dolly_in_veloz"
+    },
+    {
+      "id": 2,
+      "duracion_s": 12.5,
+      "palabra_gancho": "SUPRAQUIASMÁTICO",
+      "texto_en_pantalla": "RELOJ MAESTRO NSQ",
+      "narracion": "En el hipotálamo, el núcleo supraquiasmático recibe la luz retiniana y marca el ritmo biológico de cada célula de tu cuerpo.",
+      "imagen": "assets/recorri-001-escena-02.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "slow_zoom_continuo"
+    },
+    {
+      "id": 3,
+      "duracion_s": 18.0,
+      "palabra_gancho": "DESINCRONÍA",
+      "texto_en_pantalla": "LUZ AZUL NOCTURNA",
+      "narracion": "Exponerte a luz azul por la noche confunde al centinela central, frenando la melatonina como quien enciende faros en plena medianoche.",
+      "imagen": "assets/recorri-001-escena-03.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "paneo_horizontal_suave"
+    },
+    {
+      "id": 4,
+      "duracion_s": 18.0,
+      "palabra_gancho": "DESGASTE",
+      "texto_en_pantalla": "JET LAG SOCIAL",
+      "narracion": "Ese jet lag social descoordina los relojes periféricos del hígado y el intestino. La deuda alostática se acumula y el sueño deja de reparar.",
+      "imagen": "assets/recorri-001-escena-04.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "traveling_circular"
+    },
+    {
+      "id": 5,
+      "duracion_s": 21.0,
+      "palabra_gancho": "SINCRONÍA",
+      "texto_en_pantalla": "REORDEN CIRCADIANO",
+      "narracion": "Para sincronizar tu biología, busca luz solar al amanecer y apaga pantallas dos horas antes de dormir, devolviendo el orden a tu corteza prefrontal.",
+      "imagen": "assets/recorri-001-escena-05.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "retroceso_lento"
+    },
+    {
+      "id": 6,
+      "duracion_s": 7.0,
+      "palabra_gancho": "RECORRIDO",
+      "texto_en_pantalla": "RECORRI-DOS",
+      "narracion": "Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria.",
+      "imagen": "assets/recorri-001-escena-06.jpg",
+      "zoom": 1.05,
+      "movimiento_camara": "fijo_centrado"
+    }
+  ],
+  "voz": {
+    "motor": "edge-tts",
+    "voz": "es-MX-JorgeNeural",
+    "velocidad": "+0%"
+  },
+  "subtitulos_globales": {
+    "mostrar": true,
+    "estilo": "caja_crema_editorial",
+    "fondo_hex": "#F4EFE6",
+    "texto_hex": "#1A1A1A",
+    "palabras_por_bloque": 3,
+    "posicion": "centro_inferior"
+  }
+}
