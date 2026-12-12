@@ -19,9 +19,9 @@
       "palabra_gancho": "RELOJ",
       "texto_en_pantalla": "«¿Sabías que tu reloj…»",
       "narracion": "¿Sabías que tu reloj interno se desajusta?",
-      "imagen": "assets/recorri-001-escena-01.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "dolly_in_veloz"
+      "movimiento_camara": "dolly_in_veloz",
+      "descripcion_visual": "Primer plano cerrado de rostro en acuarela y tinta de alto contraste en azules profundos, ojos muy abiertos mirando directo con alarma"
     },
     {
       "id": 2,
@@ -29,9 +29,9 @@
       "palabra_gancho": "SUPRAQUIASMÁTICO",
       "texto_en_pantalla": "RELOJ MAESTRO NSQ",
       "narracion": "En el hipotálamo, el núcleo supraquiasmático recibe la luz retiniana y marca el ritmo biológico de cada célula de tu cuerpo.",
-      "imagen": "assets/recorri-001-escena-02.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "slow_zoom_continuo"
+      "movimiento_camara": "slow_zoom_continuo",
+      "descripcion_visual": "Silueta anatómica cerebral destacando el núcleo supraquiasmático en azul profundo sobre pergamino"
     },
     {
       "id": 3,
@@ -39,9 +39,9 @@
       "palabra_gancho": "DESINCRONÍA",
       "texto_en_pantalla": "LUZ AZUL NOCTURNA",
       "narracion": "Exponerte a luz azul por la noche confunde al centinela central, frenando la melatonina como quien enciende faros en plena medianoche.",
-      "imagen": "assets/recorri-001-escena-03.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "paneo_horizontal_suave"
+      "movimiento_camara": "paneo_horizontal_suave",
+      "descripcion_visual": "Vela encendida a medianoche frente a un faro envolvente en tono ámbar, luz azul nocturna"
     },
     {
       "id": 4,
@@ -49,9 +49,9 @@
       "palabra_gancho": "DESGASTE",
       "texto_en_pantalla": "JET LAG SOCIAL",
       "narracion": "Ese jet lag social descoordina los relojes periféricos del hígado y el intestino. La deuda alostática se acumula y el sueño deja de reparar.",
-      "imagen": "assets/recorri-001-escena-04.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "traveling_circular"
+      "movimiento_camara": "traveling_circular",
+      "descripcion_visual": "Reloj de arena con engranajes desalineados en tonos tierra conectando el hígado y el intestino"
     },
     {
       "id": 5,
@@ -59,9 +59,9 @@
       "palabra_gancho": "SINCRONÍA",
       "texto_en_pantalla": "REORDEN CIRCADIANO",
       "narracion": "Para sincronizar tu biología, busca luz solar al amanecer y apaga pantallas dos horas antes de dormir, devolviendo el orden a tu corteza prefrontal.",
-      "imagen": "assets/recorri-001-escena-05.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "retroceso_lento"
+      "movimiento_camara": "retroceso_lento",
+      "descripcion_visual": "El sujeto exhala despacio frente al amanecer, luz verde lima devuelve la armonía al cuerpo"
     },
     {
       "id": 6,
@@ -69,9 +69,9 @@
       "palabra_gancho": "RECORRIDO",
       "texto_en_pantalla": "RECORRI-DOS",
       "narracion": "Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria.",
-      "imagen": "assets/recorri-001-escena-06.jpg",
       "zoom": 1.05,
-      "movimiento_camara": "fijo_centrado"
+      "movimiento_camara": "fijo_centrado",
+      "descripcion_visual": "Emblema circular minimalista en tinta sobre pergamino crema con resplandor verde lima"
     }
   ],
   "voz": {
@@ -86,5 +86,17 @@
     "texto_hex": "#1A1A1A",
     "palabras_por_bloque": 3,
     "posicion": "centro_inferior"
+  },
+  "vector_495_puente": {
+    "origen": {
+      "id": "0x38",
+      "estado": "Desincronizacion_Nocturna",
+      "hex": "#A07351"
+    },
+    "destino": {
+      "id": "0x66",
+      "estado": "Sincronia_Circadiana",
+      "hex": "#D2FA1B"
+    }
   }
 }
