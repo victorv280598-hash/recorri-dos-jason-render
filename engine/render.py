@@ -115,7 +115,7 @@ def _grabado(d, cx, cy, texto, tinta, ambar, lima, dorado, crema, oscuro, w, h):
         ang, rad = rng.uniform(0, 6.283), rng.uniform(300, 620)
         x, y = cx + rad*math.cos(ang), cy + rad*math.sin(ang)*1.25
         r = rng.uniform(2, 7)
-        col = rng.choice([dorado, (168, 130, 255), crema])
+        col = rng.choice([dorado, (157, 78, 221), crema])  # violeta #9D4EDD
         d.ellipse([x-r, y-r, x+r, y+r], fill=col+(rng.randint(90, 220),))
     def silueta(puntos, relleno):
         d.polygon(puntos, fill=relleno)
@@ -219,10 +219,10 @@ def generar_imagen(e, destino, w, h, manifiesto=None):
         except Exception:
             return defecto
     vec = m.get("vector_495_puente") or {}
-    crema = (244, 239, 230); azul = (35, 34, 104)
+    crema = (216, 195, 158); azul = (90, 24, 154)  # pergamino #D8C39E, púrpura #5A189A
     ambar = rgb((vec.get("origen") or {}).get("hex", ""), (160, 115, 81))
     lima = rgb((vec.get("destino") or {}).get("hex", ""), (210, 250, 27))
-    dorado = (232, 174, 13)
+    dorado = (255, 209, 102)  # dorado #FFD166
     img = Image.new("RGB", (w, h), crema)
     d = ImageDraw.Draw(img, "RGBA")
     oscuro = any(k in texto for k in ("noche", "medianoche", "alarma", "miedo",
@@ -353,9 +353,12 @@ def main():
             inputs += ["-loop", "1", "-t", str(dur), "-i", str(ROOT / e["imagen"])]
             paneo = e.get("paneo", 0)
             xoff = {0: "(iw-ow)/2", 1: "0", 2: "iw-ow"}[paneo]
+            zoom = max(zoom, 1.4)
             base = (f"[{i}:v]scale={w*2}:{h*2}:force_original_aspect_ratio=increase,"
                     f"crop={w*2}:{h*2}:x='{xoff}':y='(ih-oh)/2',"
-                    f"zoompan=z='min(1+({zoom}-1)*on/{frames},{zoom})'"
+                    # ease-in-out: z = 1 + (zoom-1) * (1-cos(pi*on/frames))/2
+                    f"zoompan=z='1+({zoom}-1)*(1-cos(PI*on/{frames}))/2'"
+                    f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
                     f":d={frames}:s={w}x{h}:fps={fps}")
         # Textura y animación de la casa: grabado anatómico sobre
         # pergamino envejecido, resplandor dorado que respira, destellos
@@ -367,6 +370,8 @@ def main():
                  ",eq=brightness=0.10:saturation=1.35"
                  f"[g{i}];[a{i}][g{i}]blend=all_mode=screen:all_opacity=0.38"
                  ",vignette=angle=PI/4.2"
+                 # Mood shift: viñeta dramática progresiva al cierre
+                 f",vignette=angle='PI/4.2+0.35*max(0,(t-{max(0,dur-1.2):.2f})/1.2)':eval=frame"
                  ",noise=alls=5:allf=t+u"
                  ",unsharp=5:5:0.55:5:5:0.0"
                  + (",fade=t=in:st=0:d=0.45" if i == 0 else ""))
