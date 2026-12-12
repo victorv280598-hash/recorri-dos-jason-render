@@ -1,1 +1,31 @@
-{"alto":1920,"ancho":1080,"audio":null,"cierre":"Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria","escenas":[{"duracion":4.0,"gancho":"¿Por qué reaccionas…","imagen":"assets/escena-01.jpg","zoom":1.08},{"duracion":6.0,"gancho":null,"imagen":"assets/escena-02.jpg","zoom":1.05}],"fps":30,"id":"ejemplo-gancho","salida":"output/ejemplo-gancho.mp4","vector_gancho":"El gancho NO son los ojos. El gancho es la pregunta incompleta puesta sobre la imagen. La imagen pone la emoción, la pregunta deja el hueco y el hueco obliga a quedarse."}
+{
+  "alto": 1920,
+  "ancho": 1080,
+  "audio": null,
+  "cierre": "Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria",
+  "escenas": [
+    {
+      "duracion": 4.0,
+      "gancho": "¿Por qué reaccionas…",
+      "imagen": "assets/escena-01.jpg",
+      "zoom": 1.08,
+      "texto": "¿Por qué reaccionas antes de pensar?"
+    },
+    {
+      "duracion": 6.0,
+      "gancho": null,
+      "imagen": "assets/escena-02.jpg",
+      "zoom": 1.05,
+      "texto": "Tu alarma no te odia. Te quiere viva, pero exagera. Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria."
+    }
+  ],
+  "fps": 30,
+  "id": "ejemplo-gancho",
+  "salida": "output/ejemplo-gancho.mp4",
+  "vector_gancho": "El gancho NO son los ojos. El gancho es la pregunta incompleta puesta sobre la imagen. La imagen pone la emoción, la pregunta deja el hueco y el hueco obliga a quedarse.",
+  "voz": {
+    "motor": "edge-tts",
+    "voz": "es-MX-JorgeNeural",
+    "velocidad": "+0%"
+  }
+}
