@@ -1,827 +1,148 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<link rel="icon" href="data:,">
-<title>Editor JSON de video · recorri-dos-jason-render</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorri-Dos · JSON → MP4</title>
 <style>
-  :root{
-    --azul:#0b1e3a; --azul2:#14315e; --azul3:#1d4478;
-    --dorado:#c9a24b; --dorado2:#e6cd8a;
-    --crema:#f7f0dd; --crema2:#fdf9ee; --papel:#fffdf6;
-    --tinta:#16263f; --tinta2:#54637a; --linea:#e3d9c2;
-    --error:#b3372c; --ok:#2e7d4f; --ok-fondo:#edf7f0;
-    --aviso:#8a5a00; --aviso-fondo:#fff6dc;
-    --radio:16px;
-  }
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    margin:0; color:var(--tinta);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:linear-gradient(160deg,var(--crema2) 0%,var(--crema) 55%,#efe3c6 100%);
-    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    min-height:100vh;
-  }
-  button,input,select,textarea{font:inherit}
-  button{cursor:pointer}
-  :focus-visible{outline:3px solid var(--dorado);outline-offset:2px}
-
-  /* ---------- Encabezado ---------- */
-  header{
-    background:linear-gradient(120deg,var(--azul) 0%,var(--azul2) 58%,var(--azul3) 100%);
-    color:var(--crema2);
-    padding:26px 20px 22px;
-  }
-  .head-in{max-width:1180px;margin:0 auto}
-  .repo{font-size:.82rem;letter-spacing:.04em;color:var(--dorado2);margin:0 0 6px}
-  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(1.55rem,4.5vw,2.3rem);margin:0;line-height:1.12}
-  .vector{
-    margin:14px 0 0;max-width:640px;font-size:1rem;line-height:1.5;color:#e9e2cd;
-    border-left:3px solid var(--dorado);padding-left:14px;
-  }
-  .vector strong{color:#fff}
-  .resumen{
-    max-width:1180px;margin:18px auto 0;display:flex;flex-wrap:wrap;gap:8px;
-  }
-  .chip{
-    background:rgba(247,240,221,.12);border:1px solid rgba(230,205,138,.45);
-    color:var(--crema2);border-radius:999px;padding:7px 14px;font-size:.9rem;
-  }
-  .chip b{color:#fff;font-variant-numeric:tabular-nums}
-
-  /* ---------- Layout ---------- */
-  main{
-    max-width:1180px;margin:0 auto;padding:22px 20px 40px;
-    display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start;
-  }
-  @media (max-width:900px){ main{grid-template-columns:minmax(0,1fr)} }
-  section{margin-bottom:26px}
-  h2{
-    font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25rem;
-    margin:0 0 4px;color:var(--azul);
-  }
-  .ayuda{margin:0 0 14px;color:var(--tinta2);font-size:.92rem;line-height:1.45}
-  .tarjeta{
-    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
-    padding:18px;box-shadow:0 10px 28px rgba(11,30,58,.07);
-  }
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media (max-width:560px){ .grid2{grid-template-columns:1fr} }
-  label{display:block;font-size:.85rem;font-weight:600;color:var(--azul2);margin-bottom:6px}
-  label .opt{font-weight:400;color:var(--tinta2)}
-  input[type="text"],input[type="number"],textarea,select{
-    width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfc4a6;border-radius:10px;
-    background:#fff;color:var(--tinta);font-size:1rem;
-  }
-  input::placeholder,textarea::placeholder{color:#9aa3b2}
-  input.invalido,select.invalido{border-color:var(--error);background:#fdf1ef}
-  .nota{font-size:.82rem;color:var(--tinta2);margin-top:5px;line-height:1.4}
-
-  /* ---------- Escenas ---------- */
-  .escena{
-    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
-    padding:16px 18px 18px;margin-bottom:14px;box-shadow:0 10px 28px rgba(11,30,58,.07);
-  }
-  .escena-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-  .num{
-    width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;
-    background:linear-gradient(140deg,var(--azul2),var(--azul));color:var(--dorado2);
-    font-family:Georgia,serif;font-size:1.05rem;
-  }
-  .escena-head h3{margin:0;font-size:1rem;color:var(--azul);flex:1;min-width:0}
-  .escena-head h3 .primera{font-weight:400;color:var(--dorado);font-size:.85rem}
-  .icon-btn{
-    min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--linea);
-    background:#fff;color:var(--azul2);font-size:1rem;line-height:1;padding:0 10px;
-  }
-  .icon-btn:hover{border-color:var(--dorado)}
-  .icon-btn:disabled{opacity:.35;cursor:default}
-  .quitar{color:var(--error)}
-  .tipo{display:flex;border:1px solid #cfc4a6;border-radius:10px;overflow:hidden}
-  .tipo button{
-    flex:1;min-height:44px;border:0;background:#fff;color:var(--tinta2);font-weight:600;padding:0 8px;
-  }
-  .tipo button[aria-pressed="true"]{background:var(--azul2);color:var(--crema2)}
-  .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-  @media (max-width:560px){ .fila{grid-template-columns:1fr} }
-  .gancho-campo,.texto-campo{margin-top:14px}
-  textarea.locucion{
-    min-height:96px;resize:vertical;
-    font-family:inherit;font-size:1rem;line-height:1.45;
-  }
-  .agregar{
-    width:100%;min-height:50px;border-radius:var(--radio);border:2px dashed var(--dorado);
-    background:rgba(201,162,75,.08);color:var(--azul2);font-weight:700;font-size:1rem;
-  }
-  .agregar:hover{background:rgba(201,162,75,.16)}
-
-  /* ---------- Vista previa ---------- */
-  aside{position:sticky;top:18px}
-  @media (max-width:900px){ aside{position:static} }
-  .preview-wrap{max-width:340px;margin:0 auto}
-  .preview{
-    position:relative;aspect-ratio:9/16;border-radius:22px;overflow:hidden;
-    background:
-      radial-gradient(120% 70% at 85% 0%,rgba(230,205,138,.85) 0%,rgba(201,162,75,0) 55%),
-      linear-gradient(165deg,var(--azul3) 0%,var(--azul2) 42%,var(--azul) 100%);
-    box-shadow:0 22px 44px rgba(11,30,58,.30);
-    display:flex;flex-direction:column;justify-content:space-between;
-    padding:22px 20px;color:var(--crema2);
-  }
-  .preview .archivo{font-size:.82rem;color:var(--dorado2);word-break:break-all;line-height:1.4}
-  .preview .archivo .meta{display:block;color:rgba(247,240,221,.75);margin-top:3px}
-  .letrero{
-    font-family:Georgia,"Times New Roman",serif;text-align:center;
-    font-size:clamp(1.7rem,7vw,2.15rem);line-height:1.18;color:#fff;
-    text-shadow:0 3px 18px rgba(0,0,0,.45);padding:0 4px;word-break:break-word;
-  }
-  .letrero.vacio{font-family:inherit;font-size:.95rem;color:rgba(247,240,221,.55);text-shadow:none}
-  .preview .cierre{font-size:.8rem;line-height:1.5;color:rgba(247,240,221,.85);text-align:center}
-  .timeline{display:flex;gap:4px;margin-top:12px}
-  .timeline span{
-    height:8px;border-radius:99px;background:#d8cba6;min-width:10px;
-  }
-  .timeline span.activa{background:linear-gradient(90deg,var(--dorado),var(--dorado2))}
-  .preview-caption{text-align:center;color:var(--tinta2);font-size:.85rem;margin:10px 0 0}
-
-  /* ---------- Validación ---------- */
-  .validacion{
-    margin-top:22px;background:var(--papel);border:1px solid var(--linea);
-    border-radius:var(--radio);padding:16px;box-shadow:0 10px 28px rgba(11,30,58,.07);
-  }
-  .validacion h2{font-size:1.1rem}
-  .validacion .ayuda{margin-bottom:12px}
-  .validacion-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-  .validacion-item{
-    display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
-    border:1px solid var(--linea);border-radius:12px;padding:10px 12px;background:#fff;
-  }
-  .validacion-item.ok{background:var(--ok-fondo);border-color:#b9dcc5}
-  .validacion-item.aviso{background:var(--aviso-fondo);border-color:#ecd28a}
-  .validacion-icono{
-    width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
-    background:var(--ok);color:#fff;font-weight:800;line-height:1;
-  }
-  .validacion-item.aviso .validacion-icono{background:#b7791f}
-  .validacion-titulo{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-  .validacion-titulo strong{color:var(--azul);font-size:.95rem;line-height:1.3}
-  .validacion-estado{
-    flex:none;border-radius:999px;padding:2px 8px;font-size:.78rem;font-weight:700;
-    background:rgba(46,125,79,.14);color:var(--ok);
-  }
-  .validacion-item.aviso .validacion-estado{background:rgba(183,121,31,.16);color:var(--aviso)}
-  .validacion-item p{
-    margin:3px 0 0;color:var(--tinta2);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere;
-  }
-
-  /* ---------- JSON y acciones ---------- */
-  .json-box{
-    background:var(--azul);border-radius:var(--radio);padding:16px;margin-top:22px;
-    box-shadow:0 16px 34px rgba(11,30,58,.25);
-  }
-  .json-box h2{color:var(--crema2);font-size:1.1rem}
-  .json-box .ayuda{color:rgba(247,240,221,.7)}
-  pre{
-    margin:0;max-height:380px;overflow:auto;background:rgba(0,0,0,.28);
-    border:1px solid rgba(230,205,138,.3);border-radius:12px;padding:14px;
-    color:#f3ead2;font-size:.82rem;line-height:1.55;
-    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    white-space:pre-wrap;word-break:break-word;
-  }
-  .acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  .btn{
-    min-height:50px;border-radius:12px;border:0;font-weight:700;font-size:.98rem;padding:10px 12px;
-  }
-  .btn-principal{background:linear-gradient(135deg,var(--dorado2),var(--dorado));color:var(--azul)}
-  .btn-secundario{background:transparent;border:1px solid rgba(230,205,138,.6);color:var(--crema2)}
-  .btn:disabled{opacity:.45;cursor:default}
-  .estado{min-height:1.4em;margin:10px 0 0;font-size:.9rem;color:var(--dorado2)}
-  .estado.error{color:#ffb4a8}
-  .estado.ok{color:#a8e0c0}
-  .estado.aviso{color:var(--dorado2)}
-
-  details{
-    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
-    padding:6px 18px;margin-top:22px;
-  }
-  summary{
-    min-height:48px;display:flex;align-items:center;cursor:pointer;
-    font-weight:700;color:var(--azul2);font-size:1rem;
-  }
-  details .cuerpo{padding:4px 0 18px}
-  textarea{min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
-  .btn-claro{
-    min-height:48px;border-radius:12px;border:0;font-weight:700;padding:10px 18px;margin-top:12px;
-    background:var(--azul2);color:var(--crema2);
-  }
-  .btn-borde{
-    min-height:48px;border-radius:12px;font-weight:700;padding:10px 18px;margin-top:12px;
-    background:#fff;border:1px solid var(--dorado);color:var(--azul2);
-  }
-  .msg{min-height:1.4em;margin:10px 0 0;font-size:.9rem}
-  .msg.error{color:var(--error)} .msg.ok{color:var(--ok)}
-  footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--tinta2);font-size:.88rem;line-height:1.55}
-  footer code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(201,162,75,.18);padding:1px 6px;border-radius:6px}
+:root{--fondo:#14101f;--panel:#1f1930;--borde:#3a2f55;--texto:#f4efe6;--suave:#b9aed6;--acento:#d2fa1b;--dorado:#e8ae0d;--mal:#ff8a7a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--fondo);color:var(--texto)}
+header,main{max-width:900px;margin:0 auto;padding:16px 20px}
+h1{font-size:22px;margin:8px 0}header p{color:var(--suave);margin:0}
+.panel{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--suave);margin:12px 0 4px}
+textarea,input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--borde);background:#171228;color:var(--texto);font-size:14px}
+textarea{min-height:300px;font-family:ui-monospace,monospace;font-size:12px}
+button{padding:12px 18px;border-radius:10px;border:0;background:var(--acento);color:#14101f;font-weight:800;font-size:16px;cursor:pointer;width:100%}
+button:disabled{opacity:.45}
+#estado{white-space:pre-wrap;font-size:14px;color:var(--suave);min-height:24px}
+.ok{color:var(--acento)}.mal{color:var(--mal)}
+a.descarga{display:block;text-align:center;padding:14px;border-radius:10px;background:var(--dorado);color:#14101f;font-weight:800;text-decoration:none}
+video{width:100%;max-height:70vh;background:#000;border-radius:12px}
+small{color:var(--suave)}
 </style>
 </head>
 <body>
-
 <header>
-  <div class="head-in">
-    <p class="repo">victorv280598-hash / recorri-dos-jason-render</p>
-    <h1>Editor JSON de video</h1>
-    <p class="vector"><strong>Vector gancho:</strong> el gancho no son los ojos, es la pregunta incompleta sobre la imagen. La imagen pone la emoción; la pregunta deja el hueco.</p>
-    <div class="resumen" id="resumen" aria-live="polite"></div>
-  </div>
+<h1>Recorri-Dos · JSON → MP4</h1>
+<p>Agrega tu JSON y tus imágenes. La interfaz renderiza en GitHub Actions y te entrega el MP4 100% fiel: 1080×1920, 30 fps, duración exacta, voz por escena sin encimados, sin subtítulos quemados.</p>
+<p><small>Autor: Victor Jose Vazquez Preciado</small></p>
 </header>
-
 <main>
-  <div>
-    <section aria-labelledby="h-proyecto">
-      <h2 id="h-proyecto">1 · Proyecto</h2>
-      <p class="ayuda">Datos del manifiesto que lee <code>engine/render.py</code>. El formato es fijo: vertical 1080 × 1920, y la voz se genera desde el texto de cada escena.</p>
-      <div class="tarjeta">
-        <div class="grid2">
-          <div>
-            <label for="f-id">ID del video</label>
-            <input type="text" id="f-id" value="recorri-dos-001" autocomplete="off" spellcheck="false">
-          </div>
-          <div>
-            <label for="f-autor">Autor</label>
-            <input type="text" id="f-autor" value="Victor Jose Vazquez Preciado" autocomplete="off">
-          </div>
-          <div>
-            <label for="f-salida">Salida (ruta del MP4)</label>
-            <input type="text" id="f-salida" value="salida/recorri-dos-001.mp4" autocomplete="off" spellcheck="false">
-          </div>
-          <div>
-            <label for="f-audio">Audio de fondo <span class="opt">(opcional)</span></label>
-            <input type="text" id="f-audio" value="" placeholder="assets/fondo.mp3" autocomplete="off" spellcheck="false">
-          </div>
-          <div>
-            <label for="f-fps">FPS</label>
-            <input type="number" id="f-fps" value="30" min="1" max="120" step="1" inputmode="numeric">
-          </div>
-          <div>
-            <label for="f-voz">Voz de la locución <span class="opt">(edge-tts)</span></label>
-            <select id="f-voz">
-              <option value="es-MX-JorgeNeural" selected>Jorge · es-MX-JorgeNeural</option>
-              <option value="es-MX-DaliaNeural">Dalia · es-MX-DaliaNeural</option>
-              <option value="es-ES-AlvaroNeural">Álvaro · es-ES-AlvaroNeural</option>
-              <option value="es-ES-ElviraNeural">Elvira · es-ES-ElviraNeural</option>
-            </select>
-          </div>
-          <div>
-            <label for="f-velocidad">Velocidad de la voz</label>
-            <input type="text" id="f-velocidad" value="+0%" placeholder="+0%" autocomplete="off" spellcheck="false" inputmode="text">
-            <p class="nota">Formato edge-tts: <code>+0%</code> normal, <code>-10%</code> más lenta, <code>+10%</code> más rápida.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section aria-labelledby="h-escenas">
-      <h2 id="h-escenas">2 · Escenas</h2>
-      <p class="ayuda">Ruta del archivo dentro del repo, duración y zoom. El gancho es la pregunta incompleta sobre la imagen; el texto es la locución que el render convierte en voz para esa escena.</p>
-      <div id="escenas"></div>
-      <button type="button" class="agregar" id="btn-agregar">＋ Agregar escena</button>
-    </section>
-
-    <details id="importar">
-      <summary>Importar un manifiesto JSON</summary>
-      <div class="cuerpo">
-        <p class="ayuda">Pega aquí un JSON existente y se carga en el editor para seguirlo editando.</p>
-        <label for="f-importar">JSON del manifiesto</label>
-        <textarea id="f-importar" placeholder='{"id":"…","salida":"…","escenas":[…]}' spellcheck="false"></textarea>
-        <button type="button" class="btn-claro" id="btn-importar">Importar JSON</button>
-        <p class="msg" id="msg-importar" aria-live="polite"></p>
-      </div>
-    </details>
-
-    <details>
-      <summary>Usar esta app en el repo</summary>
-      <div class="cuerpo">
-        <p class="ayuda">Esta página es un solo HTML autocontenido, sin recursos externos. Descárgala y súbela como <code>index.html</code> en la raíz del repo; el manifiesto que genera se guarda, por ejemplo, en <code>config/</code> y las imágenes o videos en <code>assets/</code>.</p>
-        <button type="button" class="btn-borde" id="btn-descargar-app">Descargar app (index.html)</button>
-      </div>
-    </details>
-  </div>
-
-  <aside>
-    <section aria-labelledby="h-previa" style="margin-bottom:0">
-      <h2 id="h-previa">Vista previa</h2>
-      <p class="ayuda">Primera escena, vertical 9:16, con su letrero de gancho.</p>
-      <div class="preview-wrap">
-        <div class="preview" id="preview">
-          <div class="archivo" id="pv-archivo"></div>
-          <div class="letrero" id="pv-letrero"></div>
-          <div class="cierre" id="pv-cierre"></div>
-        </div>
-        <div class="timeline" id="timeline" aria-hidden="true"></div>
-        <p class="preview-caption" id="pv-caption"></p>
-      </div>
-    </section>
-
-    <section class="validacion" aria-labelledby="h-validacion">
-      <h2 id="h-validacion">Validación en vivo</h2>
-      <p class="ayuda">Requerimientos de Victor. Avisan, pero no bloquean la descarga.</p>
-      <ul class="validacion-lista" id="validacion-lista"></ul>
-    </section>
-
-    <div class="json-box">
-      <h2>3 · Manifiesto JSON</h2>
-      <p class="ayuda">Se genera en vivo con cada cambio.</p>
-      <pre id="json" tabindex="0" aria-label="JSON generado"></pre>
-      <div class="acciones">
-        <button type="button" class="btn btn-principal" id="btn-descargar">Descargar .json</button>
-        <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar JSON</button>
-      </div>
-      <p class="estado" id="estado" aria-live="polite"></p>
-    </div>
-  </aside>
+<section class="panel">
+<label>1 · Tu JSON</label>
+<textarea id="json" spellcheck="false"></textarea>
+<label>2 · Imágenes o videos de las escenas (se emparejan por nombre con assets/)</label>
+<input id="archivos" type="file" multiple accept="image/*,video/*,audio/*">
+<label>3 · Token de GitHub (fine-grained, solo este repo, Contents y Actions en lectura/escritura). No se guarda.</label>
+<input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+<div id="validacion"></div>
+</section>
+<section class="panel">
+<button id="render">Renderizar y entregar MP4</button>
+<p id="estado"></p>
+<div id="salida"></div>
+</section>
 </main>
-
-<footer>
-  Cierre fijo de la serie en cada manifiesto: «Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria».
-  Flujo: edita aquí → descarga el <code>.json</code> → súbelo al repo junto a los archivos de <code>assets/</code> → corre el render en Actions y genera la voz y el video según el JSON.
-</footer>
-
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 <script>
-(function(){
-  "use strict";
-
-  var CIERRE = "Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria";
-  var VECTOR = "El gancho no son los ojos, es la pregunta incompleta sobre la imagen.";
-  var LIMITE_PALABRAS_MIN = 165;
-
-  var estado = {
-    escenas: [
-      { tipo:"imagen", archivo:"assets/escena-01.jpg", duracion:4, gancho:"¿Por qué reaccionas…", texto:"¿Por qué reaccionas antes de pensar?", zoom:1.08 },
-      { tipo:"imagen", archivo:"assets/escena-02.jpg", duracion:14, gancho:"", texto:"Tu alarma no te odia. Te quiere viva, pero exagera. Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria.", zoom:1.05 }
-    ]
-  };
-
-  var $ = function(id){ return document.getElementById(id); };
-  var elEscenas = $("escenas"), elJson = $("json"), elEstado = $("estado");
-
-  function num(v, def){
-    var n = parseFloat(String(v).replace(",", "."));
-    return isFinite(n) ? n : def;
-  }
-  function redondea(n, dec){
-    var f = Math.pow(10, dec);
-    return Math.round(n * f) / f;
-  }
-  function esc(s){
-    return String(s == null ? "" : s)
-      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
-      .replace(/"/g,"&quot;");
-  }
-  function normalizarVelocidad(v){
-    var s = String(v == null ? "" : v).trim();
-    if (/^[+-]?\d+$/.test(s)) s += "%";
-    if (/^\d+%$/.test(s)) s = "+" + s;
-    return s;
-  }
-  function velocidadValida(v){
-    return /^[+-]\d+%$/.test(normalizarVelocidad(v));
-  }
-  function fijarVoz(valor){
-    var select = $("f-voz");
-    var voz = String(valor == null ? "" : valor).trim();
-    if (!voz) return;
-    var existe = Array.prototype.some.call(select.options, function(op){
-      return op.value === voz;
-    });
-    if (!existe){
-      var op = document.createElement("option");
-      op.value = voz;
-      op.textContent = voz;
-      select.appendChild(op);
-    }
-    select.value = voz;
-  }
-
-  /* ---------- Construcción del manifiesto ---------- */
-  function manifiesto(){
-    var audio = $("f-audio").value.trim();
-    return {
-      id: $("f-id").value.trim(),
-      autor: $("f-autor").value.trim(),
-      salida: $("f-salida").value.trim(),
-      ancho: 1080,
-      alto: 1920,
-      fps: Math.round(num($("f-fps").value, 30)),
-      audio: audio === "" ? null : audio,
-      voz: {
-        motor: "edge-tts",
-        voz: $("f-voz").value,
-        velocidad: normalizarVelocidad($("f-velocidad").value)
-      },
-      vector_gancho: VECTOR,
-      escenas: estado.escenas.map(function(e){
-        var s = {};
-        s[e.tipo === "video" ? "video" : "imagen"] = e.archivo.trim();
-        s.duracion = redondea(num(e.duracion, 0), 2);
-        s.gancho = e.gancho.trim();
-        s.texto = (e.texto || "").trim();
-        s.zoom = redondea(num(e.zoom, 1), 2);
-        return s;
-      }),
-      cierre: CIERRE
-    };
-  }
-
-  function errores(m){
-    var lista = [];
-    if (!m.id) lista.push("falta el ID");
-    if (!m.salida) lista.push("falta la ruta de salida");
-    if (!(m.fps >= 1 && m.fps <= 120)) lista.push("FPS fuera de rango (1–120)");
-    if (!m.voz.voz) lista.push("falta la voz de la locución");
-    if (!velocidadValida(m.voz.velocidad)) lista.push("velocidad de voz con formato +0%, -10% o +10%");
-    if (!m.escenas.length) lista.push("agrega al menos una escena");
-    m.escenas.forEach(function(e, i){
-      var archivo = e.imagen || e.video || "";
-      if (!archivo) lista.push("escena " + (i+1) + ": falta la ruta del archivo");
-      if (!(e.duracion > 0)) lista.push("escena " + (i+1) + ": duración debe ser mayor que 0");
-      if (!(e.zoom >= 1 && e.zoom <= 3)) lista.push("escena " + (i+1) + ": zoom entre 1.00 y 3.00");
-    });
-    return lista;
-  }
-
-  /* ---------- Validación de requerimientos ---------- */
-  function contarPalabras(texto){
-    return String(texto || "").trim().split(/\s+/).filter(function(palabra){
-      return /[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(palabra);
-    }).length;
-  }
-
-  function validaciones(m, total){
-    var lista = [];
-    var primera = m.escenas[0];
-    var ultima = m.escenas[m.escenas.length - 1];
-
-    var gancho = primera ? primera.gancho : "";
-    var ganchoOk = !!primera && /^¿/.test(gancho) && /…$/.test(gancho) && gancho.indexOf("?") === -1;
-    lista.push({
-      ok: ganchoOk,
-      titulo: "Vector gancho",
-      detalle: !primera ? "Agrega una primera escena con la pregunta incompleta." :
-        !gancho ? "La primera escena no tiene letrero de gancho." :
-        ganchoOk ? "«" + gancho + "» abre con pregunta incompleta." :
-        "Debe empezar con ¿, no cerrar la pregunta y terminar en …; ahora dice «" + gancho + "»."
-    });
-
-    var cierreOk = !!ultima && ultima.texto.indexOf(CIERRE) !== -1;
-    lista.push({
-      ok: cierreOk,
-      titulo: "Cierre exacto",
-      detalle: cierreOk ? "Está textual en la locución de la última escena." :
-        !ultima ? "Agrega una última escena con el cierre textual." :
-        "La locución de la última escena debe incluir textual: «" + CIERRE + "»."
-    });
-
-    var ritmos = [], excedidas = [], sinDuracion = [];
-    m.escenas.forEach(function(e, i){
-      var palabras = contarPalabras(e.texto);
-      if (!palabras) return;
-      if (!(e.duracion > 0)){
-        sinDuracion.push(i + 1);
-        return;
-      }
-      var ritmo = {
-        escena: i + 1,
-        ppm: palabras / e.duracion * 60,
-        duracionMinima: Math.ceil((palabras / LIMITE_PALABRAS_MIN * 60) * 10) / 10
-      };
-      ritmos.push(ritmo);
-      if (ritmo.ppm > LIMITE_PALABRAS_MIN) excedidas.push(ritmo);
-    });
-    function detalleExcedida(r){
-      return "Escena " + r.escena + " va a " + redondea(r.ppm, 1) +
-        " palabras/min; dale al menos " + redondea(r.duracionMinima, 1) + " s.";
-    }
-    var detalleRitmo;
-    if (sinDuracion.length){
-      detalleRitmo = sinDuracion.length === 1 ?
-        "La escena " + sinDuracion[0] + " tiene locución sin duración válida para medir el ritmo." :
-        "Las escenas " + sinDuracion.join(", ") + " tienen locución sin duración válida para medir el ritmo.";
-      if (excedidas.length) detalleRitmo += " " + excedidas.map(detalleExcedida).join(" ");
-    } else if (excedidas.length){
-      detalleRitmo = excedidas.map(detalleExcedida).join(" ");
-    } else if (ritmos.length){
-      var maximo = ritmos.reduce(function(a, b){ return b.ppm > a.ppm ? b : a; });
-      detalleRitmo = "Máximo " + redondea(maximo.ppm, 1) + " palabras/min en la escena " +
-        maximo.escena + "; límite " + LIMITE_PALABRAS_MIN + ".";
-    } else {
-      detalleRitmo = "Sin locución que medir; límite " + LIMITE_PALABRAS_MIN + " palabras/min.";
-    }
-    lista.push({
-      ok: !sinDuracion.length && !excedidas.length,
-      titulo: "Ritmo de locución",
-      detalle: detalleRitmo
-    });
-
-    var clavesSubtitulos = ["subtitulos", "subtítulos", "subtitles", "captions"];
-    function tieneClaveSubtitulos(obj){
-      return clavesSubtitulos.some(function(clave){
-        return Object.prototype.hasOwnProperty.call(obj, clave);
-      });
-    }
-    var subtitulosOk = !tieneClaveSubtitulos(m) && !m.escenas.some(tieneClaveSubtitulos);
-    lista.push({
-      ok: subtitulosOk,
-      titulo: "Sin subtítulos quemados",
-      detalle: subtitulosOk ?
-        "No se exportan subtítulos; el texto en pantalla queda limitado al campo gancho." :
-        "El manifiesto trae un campo de subtítulos; quítalo y deja solo el letrero del gancho."
-    });
-
-    var duracionesInvalidas = m.escenas.some(function(e){ return !(e.duracion > 0); });
-    var formatoOk = m.ancho === 1080 && m.alto === 1920 && m.fps === 30 && total > 0 && !duracionesInvalidas;
-    var detalleFormato = redondea(total, 1) + " s en total · " + m.ancho + " × " + m.alto + " · " + m.fps + " fps.";
-    if (!m.escenas.length){
-      detalleFormato = "Sin escenas; el formato requerido es 1080 × 1920 a 30 fps.";
-    } else if (duracionesInvalidas){
-      detalleFormato += " Hay escenas sin duración válida.";
-    } else if (m.fps !== 30){
-      detalleFormato += " El requerimiento es 30 fps.";
-    }
-    lista.push({
-      ok: formatoOk,
-      titulo: "Duración y formato",
-      detalle: detalleFormato
-    });
-
-    return lista;
-  }
-
-  function pintarValidaciones(lista){
-    $("validacion-lista").innerHTML = lista.map(function(v){
-      return '<li class="validacion-item ' + (v.ok ? "ok" : "aviso") + '">' +
-        '<span class="validacion-icono" aria-hidden="true">' + (v.ok ? "✓" : "!") + '</span>' +
-        '<div><div class="validacion-titulo"><strong>' + esc(v.titulo) + '</strong>' +
-        '<span class="validacion-estado">' + (v.ok ? "Cumple" : "Revisar") + '</span></div>' +
-        '<p>' + esc(v.detalle) + '</p></div></li>';
-    }).join("");
-  }
-
-  /* ---------- Render de escenas ---------- */
-  function pintarEscenas(){
-    elEscenas.innerHTML = "";
-    estado.escenas.forEach(function(e, i){
-      var card = document.createElement("article");
-      card.className = "escena";
-      card.innerHTML =
-        '<div class="escena-head">' +
-          '<span class="num">' + (i+1) + '</span>' +
-          '<h3>Escena ' + (i+1) + (i === 0 ? ' <span class="primera">· lleva el gancho</span>' : '') + '</h3>' +
-          '<button type="button" class="icon-btn" data-act="subir" aria-label="Subir escena ' + (i+1) + '"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
-          '<button type="button" class="icon-btn" data-act="bajar" aria-label="Bajar escena ' + (i+1) + '"' + (i === estado.escenas.length-1 ? " disabled" : "") + '>↓</button>' +
-          '<button type="button" class="icon-btn quitar" data-act="quitar" aria-label="Quitar escena ' + (i+1) + '">✕</button>' +
-        '</div>' +
-        '<div class="grid2">' +
-          '<div><label>Tipo de archivo</label>' +
-            '<div class="tipo" role="group" aria-label="Tipo de archivo de la escena ' + (i+1) + '">' +
-              '<button type="button" data-tipo="imagen" aria-pressed="' + (e.tipo === "imagen") + '">Imagen</button>' +
-              '<button type="button" data-tipo="video" aria-pressed="' + (e.tipo === "video") + '">Video</button>' +
-            '</div></div>' +
-          '<div><label for="ruta-' + i + '">Ruta en el repo</label>' +
-            '<input type="text" id="ruta-' + i + '" data-campo="archivo" value="' + esc(e.archivo) + '" placeholder="assets/escena-0' + (i+1) + '.jpg" autocomplete="off" spellcheck="false"></div>' +
-        '</div>' +
-        '<div class="fila">' +
-          '<div><label for="dur-' + i + '">Duración (segundos)</label>' +
-            '<input type="number" id="dur-' + i + '" data-campo="duracion" value="' + esc(e.duracion) + '" min="0.5" step="0.5" inputmode="decimal"></div>' +
-          '<div><label for="zoom-' + i + '">Zoom <span class="opt">(1.00 = sin zoom)</span></label>' +
-            '<input type="number" id="zoom-' + i + '" data-campo="zoom" value="' + esc(e.zoom) + '" min="1" max="3" step="0.01" inputmode="decimal"></div>' +
-        '</div>' +
-        '<div class="gancho-campo"><label for="gancho-' + i + '">Gancho <span class="opt">(pregunta incompleta; vacío = sin letrero)</span></label>' +
-          '<input type="text" id="gancho-' + i + '" data-campo="gancho" value="' + esc(e.gancho) + '" placeholder="¿Por qué reaccionas…" autocomplete="off"></div>' +
-        '<div class="texto-campo"><label for="texto-' + i + '">Texto de locución <span class="opt">(lo dice la voz en esta escena; vacío = sin voz)</span></label>' +
-          '<textarea class="locucion" id="texto-' + i + '" data-campo="texto" rows="3" placeholder="Texto que dirá la voz en esta escena…">' + esc(e.texto || "") + '</textarea></div>';
-
-      card.querySelectorAll("[data-tipo]").forEach(function(btn){
-        btn.addEventListener("click", function(){
-          e.tipo = btn.getAttribute("data-tipo");
-          pintarEscenas(); actualizar();
-        });
-      });
-      card.querySelectorAll("[data-campo]").forEach(function(inp){
-        inp.addEventListener("input", function(){
-          var campo = inp.getAttribute("data-campo");
-          e[campo] = (campo === "duracion" || campo === "zoom") ? inp.value : inp.value;
-          actualizar();
-        });
-      });
-      card.querySelectorAll("[data-act]").forEach(function(btn){
-        btn.addEventListener("click", function(){
-          var act = btn.getAttribute("data-act");
-          if (act === "quitar") estado.escenas.splice(i, 1);
-          if (act === "subir" && i > 0){
-            estado.escenas.splice(i-1, 0, estado.escenas.splice(i, 1)[0]);
-          }
-          if (act === "bajar" && i < estado.escenas.length - 1){
-            estado.escenas.splice(i+1, 0, estado.escenas.splice(i, 1)[0]);
-          }
-          pintarEscenas(); actualizar();
-        });
-      });
-
-      elEscenas.appendChild(card);
-    });
-  }
-
-  /* ---------- Actualización en vivo ---------- */
-  function actualizar(){
-    var m = manifiesto();
-    elJson.textContent = JSON.stringify(m, null, 2);
-
-    var total = m.escenas.reduce(function(a, e){ return a + (e.duracion > 0 ? e.duracion : 0); }, 0);
-    var hayTexto = m.escenas.some(function(e){ return !!e.texto; });
-    var nombreVoz = m.voz.voz.replace(/^es-(MX|ES)-/, "").replace(/Neural$/, "");
-    $("resumen").innerHTML =
-      '<span class="chip"><b>' + m.escenas.length + '</b> ' + (m.escenas.length === 1 ? "escena" : "escenas") + '</span>' +
-      '<span class="chip"><b>' + redondea(total, 1) + ' s</b> en total</span>' +
-      '<span class="chip"><b>1080 × 1920</b> · 9:16</span>' +
-      '<span class="chip"><b>' + m.fps + '</b> fps</span>' +
-      '<span class="chip">Voz: <b>' + (hayTexto ? esc(nombreVoz) + ' ' + esc(m.voz.velocidad) : "sin texto") + '</b></span>';
-
-    /* Vista previa: primera escena */
-    var primera = estado.escenas[0];
-    var letrero = $("pv-letrero");
-    if (primera){
-      $("pv-archivo").innerHTML = esc(primera.archivo.trim() || "(sin ruta)") +
-        '<span class="meta">' + (primera.tipo === "video" ? "Video" : "Imagen") +
-        ' · ' + redondea(num(primera.duracion, 0), 1) + ' s · zoom ' + redondea(num(primera.zoom, 1), 2).toFixed(2) + '</span>';
-      if (primera.gancho.trim()){
-        letrero.textContent = primera.gancho.trim();
-        letrero.className = "letrero";
-      } else {
-        letrero.textContent = "(sin letrero)";
-        letrero.className = "letrero vacio";
-      }
-      $("pv-caption").textContent = "Escena 1 de " + estado.escenas.length + " · el gancho abre el video";
-    } else {
-      $("pv-archivo").textContent = "";
-      letrero.textContent = "Agrega una escena";
-      letrero.className = "letrero vacio";
-      $("pv-caption").textContent = "Sin escenas todavía";
-    }
-    $("pv-cierre").textContent = CIERRE;
-
-    var tl = $("timeline");
-    tl.innerHTML = "";
-    estado.escenas.forEach(function(e, i){
-      var seg = document.createElement("span");
-      seg.style.flexGrow = String(Math.max(num(e.duracion, 0), 0.1));
-      if (i === 0) seg.className = "activa";
-      tl.appendChild(seg);
-    });
-
-    /* Validación de requerimientos: avisa, no bloquea */
-    var listaValidacion = validaciones(m, total);
-    pintarValidaciones(listaValidacion);
-    var avisos = listaValidacion.filter(function(v){ return !v.ok; }).length;
-
-    /* Validación estructural para descargar */
-    var errs = errores(m);
-    $("f-id").classList.toggle("invalido", !m.id);
-    $("f-salida").classList.toggle("invalido", !m.salida);
-    $("f-voz").classList.toggle("invalido", !m.voz.voz);
-    $("f-velocidad").classList.toggle("invalido", !velocidadValida(m.voz.velocidad));
-    $("btn-descargar").disabled = errs.length > 0;
-    if (errs.length){
-      elEstado.textContent = "Para descargar: " + errs.join(" · ") + ".";
-      elEstado.className = "estado error";
-    } else if (!elEstado.dataset.transitorio){
-      if (avisos){
-        elEstado.textContent = "Manifiesto listo para descargar; revisa " + avisos +
-          (avisos === 1 ? " aviso" : " avisos") + " de validación.";
-        elEstado.className = "estado aviso";
-      } else {
-        elEstado.textContent = "Manifiesto listo para descargar. Todos los requerimientos cumplen.";
-        elEstado.className = "estado ok";
-      }
-    }
-  }
-
-  function aviso(texto, clase){
-    elEstado.textContent = texto;
-    elEstado.className = "estado " + clase;
-    elEstado.dataset.transitorio = "1";
-    setTimeout(function(){
-      delete elEstado.dataset.transitorio;
-      actualizar();
-    }, 2600);
-  }
-
-  /* ---------- Acciones ---------- */
-  ["f-id","f-autor","f-salida","f-audio","f-fps","f-voz","f-velocidad"].forEach(function(id){
-    $(id).addEventListener("input", actualizar);
-    $(id).addEventListener("change", actualizar);
+const REPO="victorv280598-hash/recorri-dos-jason-render", RAMA="main";
+const CIERRE="Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria";
+const $=id=>document.getElementById(id);
+const ejemplo={id:"ejemplo-gancho",autor:"Victor Jose Vazquez Preciado",salida:"output/ejemplo-gancho.mp4",ancho:1080,alto:1920,fps:30,audio:null,
+voz:{motor:"edge-tts",voz:"es-MX-JorgeNeural",velocidad:"+0%"},
+vector_gancho:"El gancho NO son los ojos. El gancho es la pregunta incompleta puesta sobre la imagen. La imagen pone la emoción, la pregunta deja el hueco y el hueco obliga a quedarse.",
+escenas:[{imagen:"assets/escena-01.jpg",duracion:4,gancho:"¿Por qué reaccionas…",zoom:1.08,texto:"¿Por qué reaccionas antes de pensar?"},
+{imagen:"assets/escena-02.jpg",duracion:14,gancho:null,zoom:1.05,texto:"Tu alarma no te odia. Te quiere viva, pero exagera. "+CIERRE+"."}],
+cierre:CIERRE};
+$("json").value=JSON.stringify(ejemplo,null,2);
+function manifiesto(){return JSON.parse($("json").value)}
+function validar(){
+  const v=$("validacion"); let m;
+  try{m=manifiesto()}catch(e){v.innerHTML='<p class="mal">JSON no válido: '+e.message+"</p>";return null}
+  const avisos=[],esc=m.escenas||[];
+  if(!esc.length)avisos.push("Sin escenas");
+  if(esc[0]&&!esc[0].gancho)avisos.push("Vector gancho: la primera escena no trae pregunta incompleta");
+  esc.forEach((e,i)=>{
+    if(e.gancho&&!/(\u2026|\.\.\.)$/.test(e.gancho.trim()))avisos.push("Escena "+(i+1)+": el gancho debe quedar incompleto (…)");
+    if(e.texto){const ppm=e.texto.split(/\s+/).length/e.duracion*60;
+      if(ppm>165)avisos.push("Escena "+(i+1)+": ritmo "+Math.round(ppm)+" palabras/min, apretado")}
   });
-
-  $("btn-agregar").addEventListener("click", function(){
-    var n = estado.escenas.length + 1;
-    estado.escenas.push({
-      tipo: "imagen",
-      archivo: "assets/escena-" + (n < 10 ? "0" : "") + n + ".jpg",
-      duracion: 5, gancho: "", texto: "", zoom: 1.05
-    });
-    pintarEscenas(); actualizar();
-    var ultima = elEscenas.lastElementChild;
-    if (ultima) ultima.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-
-  function descargar(nombre, contenido, tipo){
-    var blob = new Blob([contenido], { type: tipo });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url; a.download = nombre;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
-  }
-
-  $("btn-descargar").addEventListener("click", function(){
-    var m = manifiesto();
-    var nombre = (m.id || "manifiesto").replace(/[^\w\-]+/g, "-") + ".json";
-    descargar(nombre, JSON.stringify(m, null, 2) + "\n", "application/json");
-    aviso("Descargado: " + nombre, "ok");
-  });
-
-  $("btn-copiar").addEventListener("click", function(){
-    var texto = elJson.textContent;
-    function listo(){ aviso("JSON copiado al portapapeles.", "ok"); }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(texto).then(listo, function(){ copiarManual(texto, listo); });
-    } else {
-      copiarManual(texto, listo);
+  const ultimo=esc.length?(esc[esc.length-1].texto||""):"";
+  if(ultimo&&!ultimo.includes(CIERRE))avisos.push("Cierre exacto ausente en la última locución");
+  const total=esc.reduce((a,e)=>a+(+e.duracion||0),0);
+  v.innerHTML="<p>"+esc.length+" escenas · "+total.toFixed(1)+" s · "+(m.ancho||1080)+"×"+(m.alto||1920)+" · "+(m.fps||30)+" fps</p>"+
+    (avisos.length?avisos.map(a=>'<p class="mal">Revisar: '+a+"</p>").join(""):'<p class="ok">Cumple tus requerimientos</p>');
+  return m;
+}
+$("json").addEventListener("input",validar);validar();
+function estado(t){$("estado").textContent=t}
+async function api(ruta,opciones={}){
+  const r=await fetch("https://api.github.com/repos/"+REPO+ruta,{...opciones,
+    headers:{Authorization:"Bearer "+$("token").value.trim(),
+      Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
+      ...(opciones.headers||{})}});
+  if(!r.ok)throw new Error("GitHub "+r.status+": "+(await r.text()).slice(0,300));
+  return r;
+}
+const b64=buf=>{let s="";const b=new Uint8Array(buf);
+  for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));
+  return btoa(s)};
+async function subir(ruta,contenidoB64){
+  let sha;
+  try{const r=await api("/contents/"+ruta+"?ref="+RAMA);sha=(await r.json()).sha}catch(e){}
+  await api("/contents/"+ruta,{method:"PUT",body:JSON.stringify(
+    {message:"Render desde la interfaz",content:contenidoB64,branch:RAMA,...(sha?{sha}:{})})});
+}
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+$("render").addEventListener("click",async()=>{
+  const m=validar(); if(!m)return;
+  if(!$("token").value.trim()){estado("Falta tu token de GitHub.");return}
+  $("render").disabled=true;$("salida").innerHTML="";
+  try{
+    const archivos=[...$("archivos").files];
+    const pedidos=new Set();
+    (m.escenas||[]).forEach(e=>{const r=e.video||e.imagen;if(r)pedidos.add(r.split("/").pop())});
+    if(m.audio)pedidos.add(m.audio.split("/").pop());
+    for(const nombre of pedidos){
+      const f=archivos.find(a=>a.name===nombre);
+      if(!f)throw new Error("Falta subir el archivo "+nombre);
+      estado("Subiendo assets/"+nombre+"…");
+      await subir("assets/"+nombre,b64(await f.arrayBuffer()));
     }
-  });
-  function copiarManual(texto, listo){
-    var ta = document.createElement("textarea");
-    ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); listo(); }
-    catch (e) { aviso("No se pudo copiar; selecciona el JSON y cópialo a mano.", "error"); }
-    ta.remove();
-  }
-
-  $("btn-descargar-app").addEventListener("click", function(){
-    descargar("index.html", "<!doctype html>\n" + document.documentElement.outerHTML + "\n", "text/html");
-  });
-
-  /* ---------- Importar ---------- */
-  $("btn-importar").addEventListener("click", function(){
-    var msg = $("msg-importar");
-    var datos;
-    try {
-      datos = JSON.parse($("f-importar").value);
-    } catch (e) {
-      msg.textContent = "Ese texto no es JSON válido. Revisa comas y llaves.";
-      msg.className = "msg error";
-      return;
-    }
-    if (!datos || typeof datos !== "object" || !Array.isArray(datos.escenas)){
-      msg.textContent = "El JSON no trae la lista «escenas». No se importó nada.";
-      msg.className = "msg error";
-      return;
-    }
-    if (datos.id != null) $("f-id").value = String(datos.id);
-    if (datos.autor != null) $("f-autor").value = String(datos.autor);
-    if (datos.salida != null) $("f-salida").value = String(datos.salida);
-    $("f-audio").value = datos.audio == null ? "" : String(datos.audio);
-    if (datos.fps != null) $("f-fps").value = num(datos.fps, 30);
-
-    var cfgVoz = (datos.voz && typeof datos.voz === "object") ? datos.voz : {};
-    if (typeof datos.voz === "string") cfgVoz = { voz: datos.voz };
-    if (cfgVoz.voz != null) fijarVoz(cfgVoz.voz);
-    if (cfgVoz.velocidad != null) $("f-velocidad").value = normalizarVelocidad(cfgVoz.velocidad);
-
-    estado.escenas = datos.escenas.map(function(e){
-      e = e || {};
-      var tipo = e.video != null ? "video" : (e.tipo === "video" ? "video" : "imagen");
-      return {
-        tipo: tipo,
-        archivo: String(e.imagen != null ? e.imagen : (e.video != null ? e.video : (e.archivo != null ? e.archivo : ""))),
-        duracion: num(e.duracion != null ? e.duracion : e.duracion_s, 5),
-        gancho: e.gancho == null ? "" : String(e.gancho),
-        texto: e.texto == null ? "" : String(e.texto),
-        zoom: num(e.zoom, 1.05)
-      };
-    });
-
-    pintarEscenas(); actualizar();
-    msg.textContent = "Importado: " + estado.escenas.length + (estado.escenas.length === 1 ? " escena cargada." : " escenas cargadas.");
-    msg.className = "msg ok";
-  });
-
-  pintarEscenas();
-  actualizar();
-})();
+    estado("Subiendo tu JSON…");
+    await subir("config/render-actual.json",b64(new TextEncoder().encode(JSON.stringify(m,null,2))));
+    const antes=new Date().toISOString();
+    estado("Disparando el render en GitHub Actions…");
+    await api("/actions/workflows/render.yml/dispatches",{method:"POST",
+      body:JSON.stringify({ref:RAMA,inputs:{manifiesto:"config/render-actual.json"}})});
+    let run=null;
+    for(let i=0;i<60&&!run;i++){await espera(5000);
+      const r=await api("/actions/runs?event=workflow_dispatch&per_page=5");
+      run=((await r.json()).workflow_runs||[]).find(x=>x.created_at>=antes&&x.name.includes("Render"));
+      estado("Esperando la corrida…");}
+    if(!run)throw new Error("No apareció la corrida en Actions");
+    while(run.status!=="completed"){await espera(8000);
+      const r=await api("/actions/runs/"+run.id);run=await r.json();
+      estado("Renderizando en GitHub… "+run.status);}
+    if(run.conclusion!=="success")throw new Error("El render falló: "+run.html_url);
+    estado("Descargando tu MP4…");
+    const ra=await api("/actions/runs/"+run.id+"/artifacts");
+    const art=((await ra.json()).artifacts||[])[0];
+    if(!art)throw new Error("La corrida no dejó artefacto MP4");
+    const rz=await api("/actions/artifacts/"+art.id+"/zip");
+    const zip=new Uint8Array(await rz.arrayBuffer());
+    const archivosZip=fflate.unzipSync(zip);
+    const nombreMp4=Object.keys(archivosZip).find(n=>n.endsWith(".mp4"));
+    if(!nombreMp4)throw new Error("El artefacto no trae MP4");
+    const blob=new Blob([archivosZip[nombreMp4]],{type:"video/mp4"});
+    const url=URL.createObjectURL(blob);
+    estado("Listo. MP4 verificado por el motor antes de entregarse.");
+    $("salida").innerHTML='<video controls playsinline src="'+url+'"></video>'+
+      '<p><a class="descarga" download="'+nombreMp4.split("/").pop()+'" href="'+url+'">Descargar '+nombreMp4.split("/").pop()+"</a></p>";
+  }catch(e){estado("Error: "+e.message)}
+  $("render").disabled=false;
+});
 </script>
 </body>
 </html>
