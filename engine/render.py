@@ -1,15 +1,33 @@
 #!/usr/bin/env python3
-"""Renderiza un video vertical 1080x1920 desde un manifiesto JSON.
+"""Renderiza video vertical 1080x1920 + voz desde un manifiesto JSON.
 
 Uso: python3 engine/render.py config/ejemplo.json
 
-Reglas duras: una sola pista de audio, sin voces encimadas (el audio viene
-ya mezclado o no viene), duración exacta = suma de escenas, verificación
-final con ffprobe. Sin "audio" en el manifiesto, la salida es muda.
+Manifiesto:
+{
+  "id": "mi-video",
+  "salida": "output/mi-video.mp4",
+  "ancho": 1080, "alto": 1920, "fps": 30,
+  "voz": {"motor": "edge-tts", "voz": "es-MX-JorgeNeural", "velocidad": "+0%"},
+  "audio": null,               // pista de fondo opcional, ya mezclada
+  "escenas": [
+    {"imagen": "assets/escena-01.jpg", "duracion": 4.0,
+     "gancho": "¿Por qué reaccionas…", "zoom": 1.08,
+     "texto": "¿Por qué reaccionas antes de pensar?"}
+  ]
+}
+
+La voz se genera por escena desde "texto" (edge-tts; respaldo espeak-ng),
+una sola voz por escena, jamás encimada: cada locución arranca en el
+inicio de su escena y, si dura más que la escena, se acelera con atempo
+hasta caber. Sin "texto" ni "audio", la salida es muda. Duración exacta
+= suma de escenas, verificación final con ffprobe.
 """
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +45,31 @@ def probe(path):
     return json.loads(out)
 
 
+def generar_voz(texto, destino, cfg):
+    """Genera la locución de una escena. Devuelve la ruta del audio."""
+    voz = cfg.get("voz", "es-MX-JorgeNeural")
+    velocidad = cfg.get("velocidad", "+0%")
+    edge = shutil.which("edge-tts")
+    if edge:
+        try:
+            run([edge, "--voice", voz, f"--rate={velocidad}",
+                 "--text", texto, "--write-media", str(destino)])
+            return destino
+        except subprocess.CalledProcessError:
+            print("edge-tts falló, pruebo espeak-ng")
+    espeak = shutil.which("espeak-ng") or shutil.which("espeak")
+    if espeak:
+        wav = destino.with_suffix(".wav")
+        run([espeak, "-v", "es", "-s", "150", "-w", str(wav), texto])
+        return wav
+    # Último respaldo: flite dentro de ffmpeg (voz robótica, solo emergencia)
+    wav = destino.with_suffix(".wav")
+    limpio = texto.replace("'", " ").replace(":", " ").replace("\\", " ")
+    run(["ffmpeg", "-y", "-f", "lavfi",
+         "-i", f"flite=text='{limpio}':voice=slt", str(wav)])
+    return wav
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("Uso: python3 engine/render.py <manifiesto.json>")
@@ -37,7 +80,20 @@ def main():
     total = sum(float(e["duracion"]) for e in escenas)
     salida = ROOT / m.get("salida", f"output/{m.get('id', 'video')}.mp4")
     salida.parent.mkdir(parents=True, exist_ok=True)
+    cfg_voz = m.get("voz") or {}
 
+    # 1) Voz por escena
+    tmp = Path(tempfile.mkdtemp(prefix="voz-"))
+    voces = []  # (ruta, inicio, duracion_escena)
+    inicio = 0.0
+    for i, e in enumerate(escenas):
+        dur = float(e["duracion"])
+        if e.get("texto"):
+            ruta = generar_voz(e["texto"], tmp / f"voz-{i:02d}.mp3", cfg_voz)
+            voces.append((ruta, inicio, dur))
+        inicio += dur
+
+    # 2) Video por escena
     inputs, filters, labels = [], [], []
     for i, e in enumerate(escenas):
         dur = float(e["duracion"])
@@ -60,15 +116,39 @@ def main():
                      f":x=(w-text_w)/2:y=h*0.72")
         filters.append(base + f"[v{i}]")
         labels.append(f"[v{i}]")
-
     filters.append("".join(labels) + f"concat=n={len(escenas)}:v=1:a=0[vout]")
+
+    # 3) Audio: voces en su ventana + fondo opcional
     cmd = ["ffmpeg", "-y", *inputs]
+    idx = len(escenas)
+    audio_labels = []
+    for ruta, ini, dur in voces:
+        cmd += ["-i", str(ruta)]
+        dur_voz = float(probe(ruta)["format"]["duration"])
+        cadena = f"[{idx}:a]aresample=48000"
+        if dur_voz > dur:  # acelera para caber en su escena, sin encimar
+            cadena += f",atempo={min(dur_voz / dur, 2.0):.4f}"
+        cadena += (f",adelay={round(ini * 1000)}:all=1,"
+                   f"apad=whole_dur={total}[a{idx}]")
+        filters.append(cadena)
+        audio_labels.append(f"[a{idx}]")
+        idx += 1
     if m.get("audio"):
         cmd += ["-i", str(ROOT / m["audio"])]
+        vol = float(m.get("audio_volumen", 0.25 if voces else 1.0))
+        filters.append(f"[{idx}:a]aresample=48000,volume={vol},"
+                       f"atrim=0:{total},apad=whole_dur={total}[a{idx}]")
+        audio_labels.append(f"[a{idx}]")
+        idx += 1
+    if len(audio_labels) > 1:
+        filters.append("".join(audio_labels) +
+                       f"amix=inputs={len(audio_labels)}:normalize=0[aout]")
+    elif audio_labels:
+        filters.append(f"{audio_labels[0]}anull[aout]")
+
     cmd += ["-filter_complex", ";".join(filters), "-map", "[vout]"]
-    if m.get("audio"):
-        cmd += ["-map", f"{len(escenas)}:a", "-c:a", "aac", "-b:a", "192k",
-                "-shortest"]
+    if audio_labels:
+        cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
     cmd += ["-r", str(fps), "-c:v", "libx264", "-pix_fmt", "yuv420p",
             "-t", str(total), str(salida)]
     run(cmd)
@@ -80,9 +160,10 @@ def main():
     audios = [s for s in streams if s["codec_type"] == "audio"]
     assert (video["width"], video["height"]) == (w, h), "resolución incorrecta"
     assert abs(dur_real - total) < 0.15, f"duración {dur_real} != {total}"
-    if not m.get("audio"):
+    if not audio_labels:
         assert not audios, "salida muda pedida pero trae audio"
     print(f"OK {salida} · {dur_real:.3f}s · {w}x{h} · {fps}fps · "
+          f"{len(voces)} locuciones · "
           f"{'con audio' if audios else 'sin audio'}")
 
 
