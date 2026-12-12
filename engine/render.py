@@ -76,7 +76,17 @@ def main():
     manifest_path = (ROOT / sys.argv[1]).resolve()
     m = json.loads(manifest_path.read_text(encoding="utf-8"))
     w, h, fps = m.get("ancho", 1080), m.get("alto", 1920), m.get("fps", 30)
-    escenas = m["escenas"]
+    escenas = m.get("escenas") or []
+    if not escenas:
+        sys.exit("Manifiesto sin escenas")
+    for i, e in enumerate(escenas):
+        if float(e.get("duracion", 0)) <= 0:
+            sys.exit(f"Escena {i+1}: duración debe ser mayor que 0")
+        ruta = e.get("video") or e.get("imagen")
+        if not ruta:
+            sys.exit(f"Escena {i+1}: falta imagen o video")
+        if not (ROOT / ruta).exists():
+            sys.exit(f"Escena {i+1}: no existe {ruta} en el repo")
     total = sum(float(e["duracion"]) for e in escenas)
     salida = ROOT / m.get("salida", f"output/{m.get('id', 'video')}.mp4")
     salida.parent.mkdir(parents=True, exist_ok=True)
@@ -127,8 +137,13 @@ def main():
         dur_voz = float(probe(ruta)["format"]["duration"])
         cadena = f"[{idx}:a]aresample=48000"
         if dur_voz > dur:  # acelera para caber en su escena, sin encimar
-            cadena += f",atempo={min(dur_voz / dur, 2.0):.4f}"
-        cadena += (f",adelay={round(ini * 1000)}:all=1,"
+            factor = dur_voz / dur
+            while factor > 2.0:  # atempo acepta máximo 2.0 por filtro
+                cadena += ",atempo=2.0"
+                factor /= 2.0
+            cadena += f",atempo={factor:.4f}"
+        cadena += (f",atrim=0:{dur},asetpts=PTS-STARTPTS,"
+                   f"adelay={round(ini * 1000)}:all=1,"
                    f"apad=whole_dur={total}[a{idx}]")
         filters.append(cadena)
         audio_labels.append(f"[a{idx}]")
