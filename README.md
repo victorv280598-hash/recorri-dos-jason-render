@@ -1,5 +1,7 @@
 # json-video-render
 
+Autor: **Victor Jose Vazquez Preciado**. La IA es herramienta técnica; la autoría intelectual del sistema, los manifiestos y las piezas es suya.
+
 Renderiza videos verticales **1080×1920 a 30 fps** desde un manifiesto JSON,
 en local o en GitHub Actions.
 
@@ -54,3 +56,10 @@ El render genera la voz y el video según el manifiesto:
 MP4 cumple el JSON de entrada: duración exacta, 1080×1920, fps, una sola
 pista de audio o salida muda, y voz dentro de la ventana de cada escena.
 En GitHub corre solo en cada push (workflow **Verificar especificaciones**).
+
+## Requerimientos validados
+
+El motor valida cada manifiesto contra los requerimientos de la serie y
+avisa sin bloquear el render tal cual: vector gancho (pregunta incompleta
+en la primera escena), cierre exacto en la última locución, ritmo de
+locución (aviso sobre 165 palabras/min) y sin subtítulos quemados.
