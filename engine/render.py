@@ -104,6 +104,58 @@ def avisos_requerimientos(m):
     return avisos
 
 
+def generar_imagen(e, destino, w, h):
+    """El JSON trae la descripción visual: el repositorio genera la imagen.
+
+    Arte editorial procedural en pergamino con la paleta de la escena,
+    formas amplias y gradientes suaves, sin micro-patrones.
+    """
+    from PIL import Image, ImageDraw
+    desc = (e.get("descripcion_visual") or "").lower()
+    crema, azul, ambar, lima = (244,239,230), (35,34,104), (160,115,81), (210,250,27)
+    img = Image.new("RGB", (w, h), crema)
+    d = ImageDraw.Draw(img, "RGBA")
+    for y in range(h):  # gradiente amplio crema -> ámbar suave
+        t = y / h
+        d.line([(0, y), (w, y)], fill=(int(crema[0]+(ambar[0]-crema[0])*t*0.35),
+               int(crema[1]+(ambar[1]-crema[1])*t*0.35),
+               int(crema[2]+(ambar[2]-crema[2])*t*0.35)))
+    cx, cy = w//2, h//2
+    if any(k in desc for k in ("rostro", "ojos", "cara")):
+        d.ellipse([cx-380, cy-560, cx+380, cy+560], fill=azul+(235,))
+        for dx in (-170, 170):
+            d.ellipse([cx+dx-110, cy-190, cx+dx+110, cy+30], fill=crema)
+            d.ellipse([cx+dx-45, cy-125, cx+dx+45, cy-35], fill=(20,16,31))
+        d.arc([cx-180, cy+120, cx+180, cy+420], 20, 160, fill=crema, width=18)
+    elif any(k in desc for k in ("cerebro", "supraquiasm", "hipotálamo", "núcleo")):
+        d.ellipse([cx-420, cy-380, cx+420, cy+380], outline=azul, width=26)
+        d.ellipse([cx-90, cy-40, cx+90, cy+140], fill=lima)
+        d.ellipse([cx-320, cy-260, cx+320, cy+260], outline=ambar, width=10)
+    elif any(k in desc for k in ("vela", "faro", "medianoche")):
+        d.polygon([(cx, cy-520), (cx+520, cy+200), (cx-520, cy+200)], fill=ambar+(110,))
+        d.rectangle([cx-70, cy-80, cx+70, cy+520], fill=azul)
+        d.ellipse([cx-55, cy-260, cx+55, cy-60], fill=(232,174,13))
+    elif any(k in desc for k in ("reloj de arena", "engranaje", "hígado")):
+        d.polygon([(cx-320, cy-520), (cx+320, cy-520), (cx, cy)], outline=ambar, width=22)
+        d.polygon([(cx-320, cy+520), (cx+320, cy+520), (cx, cy)], outline=ambar, width=22)
+        d.ellipse([cx-120, cy+240, cx+120, cy+480], fill=ambar+(200,))
+    elif any(k in desc for k in ("amanecer", "exhala", "solar")):
+        d.ellipse([cx-340, cy-340, cx+340, cy+340], fill=lima+(220,))
+        d.ellipse([cx-200, cy-200, cx+200, cy+200], fill=(232,174,13,235))
+        d.rectangle([0, cy+340, w, h], fill=azul+(235,))
+    elif any(k in desc for k in ("emblema", "circular")):
+        for r, col in ((420, azul), (330, ambar), (240, lima)):
+            d.ellipse([cx-r, cy-r, cx+r, cy+r], outline=col, width=20)
+        d.ellipse([cx-70, cy-70, cx+70, cy+70], fill=lima)
+    else:
+        d.ellipse([cx-420, cy-420, cx+420, cy+420], fill=azul+(200,))
+        d.ellipse([cx-260, cy-260, cx+260, cy+260], fill=ambar+(200,))
+        d.ellipse([cx-110, cy-110, cx+110, cy+110], fill=lima)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    img.save(destino, quality=92)
+    return destino
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("Uso: python3 engine/render.py <manifiesto.json>")
@@ -140,10 +192,12 @@ def main():
         if float(e.get("duracion", 0)) <= 0:
             sys.exit(f"Escena {i+1}: duración debe ser mayor que 0")
         ruta = e.get("video") or e.get("imagen")
+        if ruta and not (ROOT / ruta).exists():
+            ruta = None  # se genera desde descripcion_visual
         if not ruta:
-            sys.exit(f"Escena {i+1}: falta imagen o video")
-        if not (ROOT / ruta).exists():
-            sys.exit(f"Escena {i+1}: no existe {ruta} en el repo")
+            destino = ROOT / "assets" / f"generada-{i+1:02d}.jpg"
+            generar_imagen(e, destino, w, h)
+            e["imagen"] = str(destino.relative_to(ROOT))
     total = sum(float(e["duracion"]) for e in escenas)
     salida = ROOT / m.get("salida", f"output/{m.get('id', 'video')}.mp4")
     salida.parent.mkdir(parents=True, exist_ok=True)
