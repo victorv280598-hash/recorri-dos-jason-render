@@ -21,9 +21,16 @@ jobs:
       - name: Instalar ffmpeg y voz
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
-          pip install edge-tts
+          pip install edge-tts pillow
       - name: Renderizar
         run: python3 engine/render.py "${{ inputs.manifiesto || 'config/render-actual.json' }}"
+      - name: Publicar MP4 en el repositorio
+        run: |
+          git config user.name "recorri-dos-render"
+          git config user.email "render@recorri-dos.local"
+          git add -f salida/*.mp4
+          git commit -m "MP4 renderizado desde el JSON" || echo "sin cambios"
+          git push
       - name: Subir video
         uses: actions/upload-artifact@v4
         with:
