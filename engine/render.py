@@ -86,7 +86,7 @@ def avisos_requerimientos(m):
                       "incompleta sobre la imagen")
     for i, e in enumerate(escenas):
         g = e.get("gancho") or ""
-        if g and not g.rstrip().endswith(("…", "...")):
+        if i == 0 and g and not g.rstrip().rstrip("»").endswith(("…", "...")):
             avisos.append(f"Escena {i+1}: el gancho no está incompleto "
                           "(debe dejar el hueco, p. ej. terminar en …)")
         texto = e.get("texto") or ""
@@ -99,10 +99,8 @@ def avisos_requerimientos(m):
     if ultimo and CIERRE not in ultimo:
         avisos.append("Cierre exacto: la última locución no trae «" +
                       CIERRE + "»")
-    if m.get("subtitulos"):
-        avisos.append("Sin subtítulos quemados: el manifiesto los pide y "
-                      "el motor no los quema; el letrero del gancho es "
-                      "parte de la escena")
+    # subtitulos_globales.mostrar=true en el manifiesto manda: se queman
+    # por bloques de palabras; sin esa orden, no se quema ninguno.
     return avisos
 
 
@@ -111,6 +109,29 @@ def main():
         sys.exit("Uso: python3 engine/render.py <manifiesto.json>")
     manifest_path = (ROOT / sys.argv[1]).resolve()
     m = json.loads(manifest_path.read_text(encoding="utf-8"))
+    # Adaptador: acepta el manifiesto de producción de Victor tal cual
+    # (indice_proyecto / configuracion_tecnica / escenas con duracion_s,
+    # narracion y texto_en_pantalla) además del formato simple.
+    cfg = m.get("configuracion_tecnica") or {}
+    if cfg.get("resolucion") and "ancho" not in m:
+        m["ancho"], m["alto"] = (int(x) for x in cfg["resolucion"].split("x"))
+    m.setdefault("fps", cfg.get("fps", 30))
+    idx = m.get("indice_proyecto") or {}
+    m.setdefault("id", idx.get("id_trazable", "video"))
+    m.setdefault("salida", f"salida/{m['id']}.mp4")
+    camaras = {  # movimiento_camara -> zoom final
+        "dolly_in_veloz": 1.18, "slow_zoom_continuo": 1.10,
+        "paneo_horizontal_suave": 1.06, "traveling_circular": 1.12,
+        "retroceso_lento": 1.02, "fijo_centrado": 1.01}
+    for e in m.get("escenas") or []:
+        e.setdefault("duracion", e.get("duracion_s"))
+        e.setdefault("texto", e.get("narracion", ""))
+        e.setdefault("gancho", e.get("texto_en_pantalla", ""))
+        e.setdefault("zoom", camaras.get(e.get("movimiento_camara"), 1.05))
+    sub = m.get("subtitulos_globales") or {}
+    if sub.get("mostrar"):
+        m["subtitulos"] = True
+        m["subtitulos_palabras"] = int(sub.get("palabras_por_bloque", 3))
     w, h, fps = m.get("ancho", 1080), m.get("alto", 1920), m.get("fps", 30)
     escenas = m.get("escenas") or []
     if not escenas:
@@ -136,14 +157,30 @@ def main():
     inicio = 0.0
     for i, e in enumerate(escenas):
         dur = float(e["duracion"])
-        if e.get("texto"):
+        if e.get("audio_voz"):
+            voces.append((ROOT / e["audio_voz"], inicio, dur))
+        elif e.get("texto"):
             ruta = generar_voz(e["texto"], tmp / f"voz-{i:02d}.mp3", cfg_voz)
             voces.append((ruta, inicio, dur))
         inicio += dur
 
-    # 2) Video por escena
+    # 2) Video: las escenas largas se subdividen en más escenas visuales
+    # cortas (máx. ~4 s), misma imagen con zoom/paneo alternado; la voz
+    # sigue en la ventana de su escena original, sin encimarse.
+    visuales = []
+    for e in escenas:
+        dur = float(e["duracion"])
+        partes = max(1, round(dur / 4.0)) if m.get("subdividir", True) else 1
+        for k in range(partes):
+            v = dict(e)
+            v["duracion"] = dur / partes
+            v["zoom"] = float(e.get("zoom", 1.05)) + (0.03 if k % 2 else 0.0)
+            v["paneo"] = k % 3  # 0 centro, 1 izquierda, 2 derecha
+            if k > 0:
+                v["gancho"] = ""
+            visuales.append(v)
     inputs, filters, labels = [], [], []
-    for i, e in enumerate(escenas):
+    for i, e in enumerate(visuales):
         dur = float(e["duracion"])
         frames = round(dur * fps)
         zoom = float(e.get("zoom", 1.08))
@@ -153,10 +190,24 @@ def main():
                     f"crop={w}:{h},fps={fps},trim=duration={dur},setpts=PTS-STARTPTS")
         else:
             inputs += ["-loop", "1", "-t", str(dur), "-i", str(ROOT / e["imagen"])]
+            paneo = e.get("paneo", 0)
+            xoff = {0: "(iw-ow)/2", 1: "0", 2: "iw-ow"}[paneo]
             base = (f"[{i}:v]scale={w*2}:{h*2}:force_original_aspect_ratio=increase,"
-                    f"crop={w*2}:{h*2},"
+                    f"crop={w*2}:{h*2}:x='{xoff}':y='(ih-oh)/2',"
                     f"zoompan=z='min(1+({zoom}-1)*on/{frames},{zoom})'"
                     f":d={frames}:s={w}x{h}:fps={fps}")
+        if m.get("subtitulos") and e.get("texto"):
+            palabras = e["texto"].split()
+            bloque = int(m.get("subtitulos_palabras", 3))
+            bloques = [" ".join(palabras[k:k+bloque])
+                       for k in range(0, len(palabras), bloque)]
+            paso = dur / max(1, len(bloques))
+            for j, txt_b in enumerate(bloques):
+                t = txt_b.replace("'", "\\'").replace(":", "\\:")
+                base += (f",drawtext=text='{t}':fontsize=54"
+                         f":fontcolor=0x1A1A1A:box=1:boxcolor=0xF4EFE6@0.92"
+                         f":boxborderw=18:x=(w-text_w)/2:y=h*0.84"
+                         f":enable='between(t,{j*paso:.2f},{(j+1)*paso:.2f})'")
         if e.get("gancho"):
             txt = e["gancho"].replace("'", "\\'").replace(":", "\\:")
             base += (f",drawtext=text='{txt}':fontsize=64:fontcolor=0x1A1A1A"
@@ -164,11 +215,11 @@ def main():
                      f":x=(w-text_w)/2:y=h*0.72")
         filters.append(base + f"[v{i}]")
         labels.append(f"[v{i}]")
-    filters.append("".join(labels) + f"concat=n={len(escenas)}:v=1:a=0[vout]")
+    filters.append("".join(labels) + f"concat=n={len(visuales)}:v=1:a=0[vout]")
 
     # 3) Audio: voces en su ventana + fondo opcional
     cmd = ["ffmpeg", "-y", *inputs]
-    idx = len(escenas)
+    idx = len(visuales)
     audio_labels = []
     for ruta, ini, dur in voces:
         cmd += ["-i", str(ruta)]
@@ -216,7 +267,7 @@ def main():
     if not audio_labels:
         assert not audios, "salida muda pedida pero trae audio"
     print(f"OK {salida} · {dur_real:.3f}s · {w}x{h} · {fps}fps · "
-          f"{len(voces)} locuciones · "
+          f"{len(visuales)} escenas visuales · {len(voces)} locuciones · "
           f"{'con audio' if audios else 'sin audio'}")
 
 
