@@ -12,7 +12,7 @@
       "texto": "¿Por qué reaccionas antes de pensar?"
     },
     {
-      "duracion": 6.0,
+      "duracion": 14.0,
       "gancho": null,
       "imagen": "assets/escena-02.jpg",
       "zoom": 1.05,
@@ -27,5 +27,6 @@
     "motor": "edge-tts",
     "voz": "es-MX-JorgeNeural",
     "velocidad": "+0%"
-  }
+  },
+  "autor": "Victor Jose Vazquez Preciado"
 }
