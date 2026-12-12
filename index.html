@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Editor JSON de video · recorri-dos-jason-render</title>
+<style>
+  :root{
+    --azul:#0b1e3a; --azul2:#14315e; --azul3:#1d4478;
+    --dorado:#c9a24b; --dorado2:#e6cd8a;
+    --crema:#f7f0dd; --crema2:#fdf9ee; --papel:#fffdf6;
+    --tinta:#16263f; --tinta2:#54637a; --linea:#e3d9c2;
+    --error:#b3372c; --ok:#2e7d4f;
+    --radio:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--tinta);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,var(--crema2) 0%,var(--crema) 55%,#efe3c6 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    min-height:100vh;
+  }
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--dorado);outline-offset:2px}
+
+  /* ---------- Encabezado ---------- */
+  header{
+    background:linear-gradient(120deg,var(--azul) 0%,var(--azul2) 58%,var(--azul3) 100%);
+    color:var(--crema2);
+    padding:26px 20px 22px;
+  }
+  .head-in{max-width:1180px;margin:0 auto}
+  .repo{font-size:.82rem;letter-spacing:.04em;color:var(--dorado2);margin:0 0 6px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(1.55rem,4.5vw,2.3rem);margin:0;line-height:1.12}
+  .vector{
+    margin:14px 0 0;max-width:640px;font-size:1rem;line-height:1.5;color:#e9e2cd;
+    border-left:3px solid var(--dorado);padding-left:14px;
+  }
+  .vector strong{color:#fff}
+  .resumen{
+    max-width:1180px;margin:18px auto 0;display:flex;flex-wrap:wrap;gap:8px;
+  }
+  .chip{
+    background:rgba(247,240,221,.12);border:1px solid rgba(230,205,138,.45);
+    color:var(--crema2);border-radius:999px;padding:7px 14px;font-size:.9rem;
+  }
+  .chip b{color:#fff;font-variant-numeric:tabular-nums}
+
+  /* ---------- Layout ---------- */
+  main{
+    max-width:1180px;margin:0 auto;padding:22px 20px 40px;
+    display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start;
+  }
+  @media (max-width:900px){ main{grid-template-columns:minmax(0,1fr)} }
+  section{margin-bottom:26px}
+  h2{
+    font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.25rem;
+    margin:0 0 4px;color:var(--azul);
+  }
+  .ayuda{margin:0 0 14px;color:var(--tinta2);font-size:.92rem;line-height:1.45}
+  .tarjeta{
+    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
+    padding:18px;box-shadow:0 10px 28px rgba(11,30,58,.07);
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){ .grid2{grid-template-columns:1fr} }
+  label{display:block;font-size:.85rem;font-weight:600;color:var(--azul2);margin-bottom:6px}
+  label .opt{font-weight:400;color:var(--tinta2)}
+  input[type="text"],input[type="number"],textarea,select{
+    width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfc4a6;border-radius:10px;
+    background:#fff;color:var(--tinta);font-size:1rem;
+  }
+  input::placeholder,textarea::placeholder{color:#9aa3b2}
+  input.invalido{border-color:var(--error);background:#fdf1ef}
+  .nota{font-size:.82rem;color:var(--tinta2);margin-top:5px;line-height:1.4}
+
+  /* ---------- Escenas ---------- */
+  .escena{
+    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
+    padding:16px 18px 18px;margin-bottom:14px;box-shadow:0 10px 28px rgba(11,30,58,.07);
+  }
+  .escena-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .num{
+    width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--azul2),var(--azul));color:var(--dorado2);
+    font-family:Georgia,serif;font-size:1.05rem;
+  }
+  .escena-head h3{margin:0;font-size:1rem;color:var(--azul);flex:1;min-width:0}
+  .escena-head h3 .primera{font-weight:400;color:var(--dorado);font-size:.85rem}
+  .icon-btn{
+    min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--linea);
+    background:#fff;color:var(--azul2);font-size:1rem;line-height:1;padding:0 10px;
+  }
+  .icon-btn:hover{border-color:var(--dorado)}
+  .icon-btn:disabled{opacity:.35;cursor:default}
+  .quitar{color:var(--error)}
+  .tipo{display:flex;border:1px solid #cfc4a6;border-radius:10px;overflow:hidden}
+  .tipo button{
+    flex:1;min-height:44px;border:0;background:#fff;color:var(--tinta2);font-weight:600;padding:0 8px;
+  }
+  .tipo button[aria-pressed="true"]{background:var(--azul2);color:var(--crema2)}
+  .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:560px){ .fila{grid-template-columns:1fr} }
+  .gancho-campo{margin-top:14px}
+  .agregar{
+    width:100%;min-height:50px;border-radius:var(--radio);border:2px dashed var(--dorado);
+    background:rgba(201,162,75,.08);color:var(--azul2);font-weight:700;font-size:1rem;
+  }
+  .agregar:hover{background:rgba(201,162,75,.16)}
+
+  /* ---------- Vista previa ---------- */
+  aside{position:sticky;top:18px}
+  @media (max-width:900px){ aside{position:static} }
+  .preview-wrap{max-width:340px;margin:0 auto}
+  .preview{
+    position:relative;aspect-ratio:9/16;border-radius:22px;overflow:hidden;
+    background:
+      radial-gradient(120% 70% at 85% 0%,rgba(230,205,138,.85) 0%,rgba(201,162,75,0) 55%),
+      linear-gradient(165deg,var(--azul3) 0%,var(--azul2) 42%,var(--azul) 100%);
+    box-shadow:0 22px 44px rgba(11,30,58,.30);
+    display:flex;flex-direction:column;justify-content:space-between;
+    padding:22px 20px;color:var(--crema2);
+  }
+  .preview .archivo{font-size:.82rem;color:var(--dorado2);word-break:break-all;line-height:1.4}
+  .preview .archivo .meta{display:block;color:rgba(247,240,221,.75);margin-top:3px}
+  .letrero{
+    font-family:Georgia,"Times New Roman",serif;text-align:center;
+    font-size:clamp(1.7rem,7vw,2.15rem);line-height:1.18;color:#fff;
+    text-shadow:0 3px 18px rgba(0,0,0,.45);padding:0 4px;word-break:break-word;
+  }
+  .letrero.vacio{font-family:inherit;font-size:.95rem;color:rgba(247,240,221,.55);text-shadow:none}
+  .preview .cierre{font-size:.8rem;line-height:1.5;color:rgba(247,240,221,.85);text-align:center}
+  .timeline{display:flex;gap:4px;margin-top:12px}
+  .timeline span{
+    height:8px;border-radius:99px;background:#d8cba6;min-width:10px;
+  }
+  .timeline span.activa{background:linear-gradient(90deg,var(--dorado),var(--dorado2))}
+  .preview-caption{text-align:center;color:var(--tinta2);font-size:.85rem;margin:10px 0 0}
+
+  /* ---------- JSON y acciones ---------- */
+  .json-box{
+    background:var(--azul);border-radius:var(--radio);padding:16px;margin-top:22px;
+    box-shadow:0 16px 34px rgba(11,30,58,.25);
+  }
+  .json-box h2{color:var(--crema2);font-size:1.1rem}
+  .json-box .ayuda{color:rgba(247,240,221,.7)}
+  pre{
+    margin:0;max-height:380px;overflow:auto;background:rgba(0,0,0,.28);
+    border:1px solid rgba(230,205,138,.3);border-radius:12px;padding:14px;
+    color:#f3ead2;font-size:.82rem;line-height:1.55;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .btn{
+    min-height:50px;border-radius:12px;border:0;font-weight:700;font-size:.98rem;padding:10px 12px;
+  }
+  .btn-principal{background:linear-gradient(135deg,var(--dorado2),var(--dorado));color:var(--azul)}
+  .btn-secundario{background:transparent;border:1px solid rgba(230,205,138,.6);color:var(--crema2)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .estado{min-height:1.4em;margin:10px 0 0;font-size:.9rem;color:var(--dorado2)}
+  .estado.error{color:#ffb4a8}
+  .estado.ok{color:#a8e0c0}
+
+  details{
+    background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);
+    padding:6px 18px;margin-top:22px;
+  }
+  summary{
+    min-height:48px;display:flex;align-items:center;cursor:pointer;
+    font-weight:700;color:var(--azul2);font-size:1rem;
+  }
+  details .cuerpo{padding:4px 0 18px}
+  textarea{min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+  .btn-claro{
+    min-height:48px;border-radius:12px;border:0;font-weight:700;padding:10px 18px;margin-top:12px;
+    background:var(--azul2);color:var(--crema2);
+  }
+  .btn-borde{
+    min-height:48px;border-radius:12px;font-weight:700;padding:10px 18px;margin-top:12px;
+    background:#fff;border:1px solid var(--dorado);color:var(--azul2);
+  }
+  .msg{min-height:1.4em;margin:10px 0 0;font-size:.9rem}
+  .msg.error{color:var(--error)} .msg.ok{color:var(--ok)}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--tinta2);font-size:.88rem;line-height:1.55}
+  footer code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(201,162,75,.18);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <p class="repo">victorv280598-hash / recorri-dos-jason-render</p>
+    <h1>Editor JSON de video</h1>
+    <p class="vector"><strong>Vector gancho:</strong> el gancho no son los ojos, es la pregunta incompleta sobre la imagen. La imagen pone la emoción; la pregunta deja el hueco.</p>
+    <div class="resumen" id="resumen" aria-live="polite"></div>
+  </div>
+</header>
+
+<main>
+  <div>
+    <section aria-labelledby="h-proyecto">
+      <h2 id="h-proyecto">1 · Proyecto</h2>
+      <p class="ayuda">Datos del manifiesto que lee <code>engine/render.py</code>. El formato es fijo: vertical 1080 × 1920.</p>
+      <div class="tarjeta">
+        <div class="grid2">
+          <div>
+            <label for="f-id">ID del video</label>
+            <input type="text" id="f-id" value="recorri-dos-001" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="f-salida">Salida (ruta del MP4)</label>
+            <input type="text" id="f-salida" value="salida/recorri-dos-001.mp4" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="f-audio">Audio <span class="opt">(opcional, vacío = sin audio)</span></label>
+            <input type="text" id="f-audio" value="" placeholder="assets/voz.mp3" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="f-fps">FPS</label>
+            <input type="number" id="f-fps" value="30" min="1" max="120" step="1" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-escenas">
+      <h2 id="h-escenas">2 · Escenas</h2>
+      <p class="ayuda">Ruta del archivo dentro del repo, duración y zoom. El gancho es la pregunta incompleta sobre la imagen; déjalo vacío y la escena va sin letrero.</p>
+      <div id="escenas"></div>
+      <button type="button" class="agregar" id="btn-agregar">＋ Agregar escena</button>
+    </section>
+
+    <details id="importar">
+      <summary>Importar un manifiesto JSON</summary>
+      <div class="cuerpo">
+        <p class="ayuda">Pega aquí un JSON existente y se carga en el editor para seguirlo editando.</p>
+        <label for="f-importar">JSON del manifiesto</label>
+        <textarea id="f-importar" placeholder='{"id":"…","salida":"…","escenas":[…]}' spellcheck="false"></textarea>
+        <button type="button" class="btn-claro" id="btn-importar">Importar JSON</button>
+        <p class="msg" id="msg-importar" aria-live="polite"></p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Usar esta app en el repo</summary>
+      <div class="cuerpo">
+        <p class="ayuda">Esta página es un solo HTML autocontenido, sin recursos externos. Descárgala y súbela como <code>index.html</code> en la raíz del repo; el manifiesto que genera se guarda, por ejemplo, en <code>config/</code> y las imágenes o videos en <code>assets/</code>.</p>
+        <button type="button" class="btn-borde" id="btn-descargar-app">Descargar app (index.html)</button>
+      </div>
+    </details>
+  </div>
+
+  <aside>
+    <section aria-labelledby="h-previa" style="margin-bottom:0">
+      <h2 id="h-previa">Vista previa</h2>
+      <p class="ayuda">Primera escena, vertical 9:16, con su letrero de gancho.</p>
+      <div class="preview-wrap">
+        <div class="preview" id="preview">
+          <div class="archivo" id="pv-archivo"></div>
+          <div class="letrero" id="pv-letrero"></div>
+          <div class="cierre" id="pv-cierre"></div>
+        </div>
+        <div class="timeline" id="timeline" aria-hidden="true"></div>
+        <p class="preview-caption" id="pv-caption"></p>
+      </div>
+    </section>
+
+    <div class="json-box">
+      <h2>3 · Manifiesto JSON</h2>
+      <p class="ayuda">Se genera en vivo con cada cambio.</p>
+      <pre id="json" tabindex="0" aria-label="JSON generado"></pre>
+      <div class="acciones">
+        <button type="button" class="btn btn-principal" id="btn-descargar">Descargar .json</button>
+        <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar JSON</button>
+      </div>
+      <p class="estado" id="estado" aria-live="polite"></p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  Cierre fijo de la serie en cada manifiesto: «Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria».
+  Flujo: edita aquí → descarga el <code>.json</code> → súbelo al repo junto a los archivos de <code>assets/</code> → corre el render en Actions.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var CIERRE = "Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria";
+  var VECTOR = "El gancho no son los ojos, es la pregunta incompleta sobre la imagen.";
+
+  var estado = {
+    escenas: [
+      { tipo:"imagen", archivo:"assets/escena-01.jpg", duracion:4, gancho:"¿Por qué reaccionas…", zoom:1.08 },
+      { tipo:"imagen", archivo:"assets/escena-02.jpg", duracion:6, gancho:"", zoom:1.05 }
+    ]
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var elEscenas = $("escenas"), elJson = $("json"), elEstado = $("estado");
+
+  function num(v, def){
+    var n = parseFloat(String(v).replace(",", "."));
+    return isFinite(n) ? n : def;
+  }
+  function redondea(n, dec){
+    var f = Math.pow(10, dec);
+    return Math.round(n * f) / f;
+  }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  }
+
+  /* ---------- Construcción del manifiesto ---------- */
+  function manifiesto(){
+    var audio = $("f-audio").value.trim();
+    return {
+      id: $("f-id").value.trim(),
+      salida: $("f-salida").value.trim(),
+      ancho: 1080,
+      alto: 1920,
+      fps: Math.round(num($("f-fps").value, 30)),
+      audio: audio === "" ? null : audio,
+      vector_gancho: VECTOR,
+      escenas: estado.escenas.map(function(e){
+        var s = {};
+        s[e.tipo === "video" ? "video" : "imagen"] = e.archivo.trim();
+        s.duracion = redondea(num(e.duracion, 0), 2);
+        s.gancho = e.gancho.trim();
+        s.zoom = redondea(num(e.zoom, 1), 2);
+        return s;
+      }),
+      cierre: CIERRE
+    };
+  }
+
+  function errores(m){
+    var lista = [];
+    if (!m.id) lista.push("falta el ID");
+    if (!m.salida) lista.push("falta la ruta de salida");
+    if (!(m.fps >= 1 && m.fps <= 120)) lista.push("FPS fuera de rango (1–120)");
+    if (!m.escenas.length) lista.push("agrega al menos una escena");
+    m.escenas.forEach(function(e, i){
+      var archivo = e.imagen || e.video || "";
+      if (!archivo) lista.push("escena " + (i+1) + ": falta la ruta del archivo");
+      if (!(e.duracion > 0)) lista.push("escena " + (i+1) + ": duración debe ser mayor que 0");
+      if (!(e.zoom >= 1 && e.zoom <= 3)) lista.push("escena " + (i+1) + ": zoom entre 1.00 y 3.00");
+    });
+    return lista;
+  }
+
+  /* ---------- Render de escenas ---------- */
+  function pintarEscenas(){
+    elEscenas.innerHTML = "";
+    estado.escenas.forEach(function(e, i){
+      var card = document.createElement("article");
+      card.className = "escena";
+      card.innerHTML =
+        '<div class="escena-head">' +
+          '<span class="num">' + (i+1) + '</span>' +
+          '<h3>Escena ' + (i+1) + (i === 0 ? ' <span class="primera">· lleva el gancho</span>' : '') + '</h3>' +
+          '<button type="button" class="icon-btn" data-act="subir" aria-label="Subir escena ' + (i+1) + '"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button type="button" class="icon-btn" data-act="bajar" aria-label="Bajar escena ' + (i+1) + '"' + (i === estado.escenas.length-1 ? " disabled" : "") + '>↓</button>' +
+          '<button type="button" class="icon-btn quitar" data-act="quitar" aria-label="Quitar escena ' + (i+1) + '">✕</button>' +
+        '</div>' +
+        '<div class="grid2">' +
+          '<div><label>Tipo de archivo</label>' +
+            '<div class="tipo" role="group" aria-label="Tipo de archivo de la escena ' + (i+1) + '">' +
+              '<button type="button" data-tipo="imagen" aria-pressed="' + (e.tipo === "imagen") + '">Imagen</button>' +
+              '<button type="button" data-tipo="video" aria-pressed="' + (e.tipo === "video") + '">Video</button>' +
+            '</div></div>' +
+          '<div><label for="ruta-' + i + '">Ruta en el repo</label>' +
+            '<input type="text" id="ruta-' + i + '" data-campo="archivo" value="' + esc(e.archivo) + '" placeholder="assets/escena-0' + (i+1) + '.jpg" autocomplete="off" spellcheck="false"></div>' +
+        '</div>' +
+        '<div class="fila">' +
+          '<div><label for="dur-' + i + '">Duración (segundos)</label>' +
+            '<input type="number" id="dur-' + i + '" data-campo="duracion" value="' + esc(e.duracion) + '" min="0.5" step="0.5" inputmode="decimal"></div>' +
+          '<div><label for="zoom-' + i + '">Zoom <span class="opt">(1.00 = sin zoom)</span></label>' +
+            '<input type="number" id="zoom-' + i + '" data-campo="zoom" value="' + esc(e.zoom) + '" min="1" max="3" step="0.01" inputmode="decimal"></div>' +
+        '</div>' +
+        '<div class="gancho-campo"><label for="gancho-' + i + '">Gancho <span class="opt">(pregunta incompleta; vacío = sin letrero)</span></label>' +
+          '<input type="text" id="gancho-' + i + '" data-campo="gancho" value="' + esc(e.gancho) + '" placeholder="¿Por qué reaccionas…" autocomplete="off"></div>';
+
+      card.querySelectorAll("[data-tipo]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          e.tipo = btn.getAttribute("data-tipo");
+          pintarEscenas(); actualizar();
+        });
+      });
+      card.querySelectorAll("[data-campo]").forEach(function(inp){
+        inp.addEventListener("input", function(){
+          var campo = inp.getAttribute("data-campo");
+          e[campo] = (campo === "duracion" || campo === "zoom") ? inp.value : inp.value;
+          actualizar();
+        });
+      });
+      card.querySelectorAll("[data-act]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var act = btn.getAttribute("data-act");
+          if (act === "quitar") estado.escenas.splice(i, 1);
+          if (act === "subir" && i > 0){
+            estado.escenas.splice(i-1, 0, estado.escenas.splice(i, 1)[0]);
+          }
+          if (act === "bajar" && i < estado.escenas.length - 1){
+            estado.escenas.splice(i+1, 0, estado.escenas.splice(i, 1)[0]);
+          }
+          pintarEscenas(); actualizar();
+        });
+      });
+
+      elEscenas.appendChild(card);
+    });
+  }
+
+  /* ---------- Actualización en vivo ---------- */
+  function actualizar(){
+    var m = manifiesto();
+    elJson.textContent = JSON.stringify(m, null, 2);
+
+    var total = m.escenas.reduce(function(a, e){ return a + (e.duracion > 0 ? e.duracion : 0); }, 0);
+    $("resumen").innerHTML =
+      '<span class="chip"><b>' + m.escenas.length + '</b> ' + (m.escenas.length === 1 ? "escena" : "escenas") + '</span>' +
+      '<span class="chip"><b>' + redondea(total, 1) + ' s</b> en total</span>' +
+      '<span class="chip"><b>1080 × 1920</b> · 9:16</span>' +
+      '<span class="chip"><b>' + m.fps + '</b> fps</span>' +
+      '<span class="chip">Audio: <b>' + (m.audio ? "sí" : "sin audio") + '</b></span>';
+
+    /* Vista previa: primera escena */
+    var primera = estado.escenas[0];
+    var letrero = $("pv-letrero");
+    if (primera){
+      $("pv-archivo").innerHTML = esc(primera.archivo.trim() || "(sin ruta)") +
+        '<span class="meta">' + (primera.tipo === "video" ? "Video" : "Imagen") +
+        ' · ' + redondea(num(primera.duracion, 0), 1) + ' s · zoom ' + redondea(num(primera.zoom, 1), 2).toFixed(2) + '</span>';
+      if (primera.gancho.trim()){
+        letrero.textContent = primera.gancho.trim();
+        letrero.className = "letrero";
+      } else {
+        letrero.textContent = "(sin letrero)";
+        letrero.className = "letrero vacio";
+      }
+      $("pv-caption").textContent = "Escena 1 de " + estado.escenas.length + " · el gancho abre el video";
+    } else {
+      $("pv-archivo").textContent = "";
+      letrero.textContent = "Agrega una escena";
+      letrero.className = "letrero vacio";
+      $("pv-caption").textContent = "Sin escenas todavía";
+    }
+    $("pv-cierre").textContent = CIERRE;
+
+    var tl = $("timeline");
+    tl.innerHTML = "";
+    estado.escenas.forEach(function(e, i){
+      var seg = document.createElement("span");
+      seg.style.flexGrow = String(Math.max(num(e.duracion, 0), 0.1));
+      if (i === 0) seg.className = "activa";
+      tl.appendChild(seg);
+    });
+
+    /* Validación suave */
+    var errs = errores(m);
+    $("f-id").classList.toggle("invalido", !m.id);
+    $("f-salida").classList.toggle("invalido", !m.salida);
+    $("btn-descargar").disabled = errs.length > 0;
+    if (errs.length){
+      elEstado.textContent = "Para descargar: " + errs.join(" · ") + ".";
+      elEstado.className = "estado error";
+    } else if (!elEstado.dataset.transitorio){
+      elEstado.textContent = "Manifiesto listo para descargar.";
+      elEstado.className = "estado ok";
+    }
+  }
+
+  function aviso(texto, clase){
+    elEstado.textContent = texto;
+    elEstado.className = "estado " + clase;
+    elEstado.dataset.transitorio = "1";
+    setTimeout(function(){
+      delete elEstado.dataset.transitorio;
+      actualizar();
+    }, 2600);
+  }
+
+  /* ---------- Acciones ---------- */
+  ["f-id","f-salida","f-audio","f-fps"].forEach(function(id){
+    $(id).addEventListener("input", actualizar);
+  });
+
+  $("btn-agregar").addEventListener("click", function(){
+    var n = estado.escenas.length + 1;
+    estado.escenas.push({
+      tipo: "imagen",
+      archivo: "assets/escena-" + (n < 10 ? "0" : "") + n + ".jpg",
+      duracion: 5, gancho: "", zoom: 1.05
+    });
+    pintarEscenas(); actualizar();
+    var ultima = elEscenas.lastElementChild;
+    if (ultima) ultima.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  function descargar(nombre, contenido, tipo){
+    var blob = new Blob([contenido], { type: tipo });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
+  }
+
+  $("btn-descargar").addEventListener("click", function(){
+    var m = manifiesto();
+    var nombre = (m.id || "manifiesto").replace(/[^\w\-]+/g, "-") + ".json";
+    descargar(nombre, JSON.stringify(m, null, 2) + "\n", "application/json");
+    aviso("Descargado: " + nombre, "ok");
+  });
+
+  $("btn-copiar").addEventListener("click", function(){
+    var texto = elJson.textContent;
+    function listo(){ aviso("JSON copiado al portapapeles.", "ok"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texto).then(listo, function(){ copiarManual(texto, listo); });
+    } else {
+      copiarManual(texto, listo);
+    }
+  });
+  function copiarManual(texto, listo){
+    var ta = document.createElement("textarea");
+    ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); listo(); }
+    catch (e) { aviso("No se pudo copiar; selecciona el JSON y cópialo a mano.", "error"); }
+    ta.remove();
+  }
+
+  $("btn-descargar-app").addEventListener("click", function(){
+    descargar("index.html", "<!doctype html>\n" + document.documentElement.outerHTML + "\n", "text/html");
+  });
+
+  /* ---------- Importar ---------- */
+  $("btn-importar").addEventListener("click", function(){
+    var msg = $("msg-importar");
+    var datos;
+    try {
+      datos = JSON.parse($("f-importar").value);
+    } catch (e) {
+      msg.textContent = "Ese texto no es JSON válido. Revisa comas y llaves.";
+      msg.className = "msg error";
+      return;
+    }
+    if (!datos || typeof datos !== "object" || !Array.isArray(datos.escenas)){
+      msg.textContent = "El JSON no trae la lista «escenas». No se importó nada.";
+      msg.className = "msg error";
+      return;
+    }
+    if (datos.id != null) $("f-id").value = String(datos.id);
+    if (datos.salida != null) $("f-salida").value = String(datos.salida);
+    $("f-audio").value = datos.audio == null ? "" : String(datos.audio);
+    if (datos.fps != null) $("f-fps").value = num(datos.fps, 30);
+
+    estado.escenas = datos.escenas.map(function(e){
+      e = e || {};
+      var tipo = e.video != null ? "video" : (e.tipo === "video" ? "video" : "imagen");
+      return {
+        tipo: tipo,
+        archivo: String(e.imagen != null ? e.imagen : (e.video != null ? e.video : (e.archivo != null ? e.archivo : ""))),
+        duracion: num(e.duracion != null ? e.duracion : e.duracion_s, 5),
+        gancho: e.gancho == null ? "" : String(e.gancho),
+        zoom: num(e.zoom, 1.05)
+      };
+    });
+
+    pintarEscenas(); actualizar();
+    msg.textContent = "Importado: " + estado.escenas.length + (estado.escenas.length === 1 ? " escena cargada." : " escenas cargadas.");
+    msg.className = "msg ok";
+  });
+
+  pintarEscenas();
+  actualizar();
+})();
+</script>
+</body>
+</html>
