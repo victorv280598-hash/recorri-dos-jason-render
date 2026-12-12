@@ -70,6 +70,42 @@ def generar_voz(texto, destino, cfg):
     return wav
 
 
+CIERRE = ("Aquí recorremos dos veces: hacia afuera y hacia adentro. "
+          "Sígueme para tu pausa diaria")
+
+
+def avisos_requerimientos(m):
+    """Valida el manifiesto contra los requerimientos de Victor.
+
+    No bloquea el render (tal cual manda el manifiesto): avisa.
+    """
+    avisos = []
+    escenas = m.get("escenas") or []
+    if escenas and not escenas[0].get("gancho"):
+        avisos.append("Vector gancho: la primera escena no trae pregunta "
+                      "incompleta sobre la imagen")
+    for i, e in enumerate(escenas):
+        g = e.get("gancho") or ""
+        if g and not g.rstrip().endswith(("…", "...")):
+            avisos.append(f"Escena {i+1}: el gancho no está incompleto "
+                          "(debe dejar el hueco, p. ej. terminar en …)")
+        texto = e.get("texto") or ""
+        if texto:
+            ppm = len(texto.split()) / float(e["duracion"]) * 60
+            if ppm > 165:
+                avisos.append(f"Escena {i+1}: ritmo {ppm:.0f} palabras/min, "
+                              "apretado (la voz se acelerará para caber)")
+    ultimo = (escenas[-1].get("texto") or "") if escenas else ""
+    if ultimo and CIERRE not in ultimo:
+        avisos.append("Cierre exacto: la última locución no trae «" +
+                      CIERRE + "»")
+    if m.get("subtitulos"):
+        avisos.append("Sin subtítulos quemados: el manifiesto los pide y "
+                      "el motor no los quema; el letrero del gancho es "
+                      "parte de la escena")
+    return avisos
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("Uso: python3 engine/render.py <manifiesto.json>")
@@ -91,6 +127,8 @@ def main():
     salida = ROOT / m.get("salida", f"output/{m.get('id', 'video')}.mp4")
     salida.parent.mkdir(parents=True, exist_ok=True)
     cfg_voz = m.get("voz") or {}
+    for aviso in avisos_requerimientos(m):
+        print("AVISO requerimientos:", aviso)
 
     # 1) Voz por escena
     tmp = Path(tempfile.mkdtemp(prefix="voz-"))
@@ -121,8 +159,8 @@ def main():
                     f":d={frames}:s={w}x{h}:fps={fps}")
         if e.get("gancho"):
             txt = e["gancho"].replace("'", "\\'").replace(":", "\\:")
-            base += (f",drawtext=text='{txt}':fontsize=64:fontcolor=black"
-                     f":box=1:boxcolor=white@0.85:boxborderw=24"
+            base += (f",drawtext=text='{txt}':fontsize=64:fontcolor=0x1A1A1A"
+                     f":box=1:boxcolor=0xF4EFE6@0.92:boxborderw=24"
                      f":x=(w-text_w)/2:y=h*0.72")
         filters.append(base + f"[v{i}]")
         labels.append(f"[v{i}]")
