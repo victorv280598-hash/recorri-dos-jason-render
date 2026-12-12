@@ -83,11 +83,10 @@ $("reset").addEventListener("click",()=>{
 });
 $("render").addEventListener("click",()=>{
   const m=validar();if(!m)return;
-  const url="https://github.com/"+REPO+"/new/main?filename=config/render-actual.json&value="+
-    encodeURIComponent(JSON.stringify(m,null,2));
+  const url=null; // sin redirección: render en segundo plano aquí mismo
   const salida=(m.salida||"salida/video.mp4").replace(/^\//,"");
   const mp4="https://raw.githubusercontent.com/"+REPO+"/main/"+salida;
-  $("estado").textContent="Se abre GitHub con tu JSON listo: toca Commit changes. El repositorio renderiza y el MP4 aparece aquí mismo, en esta interfaz.";
+  $("estado").textContent="Renderizando en segundo plano en esta interfaz…";
   $("salida").innerHTML='<div class="carga"><div style="position:relative;width:150px;height:150px;margin:auto">'+
     '<div class="anillo" id="anillo"></div><div class="pct" id="pct">8%</div></div>'+
     '<div class="onda">▂▅▇▅▂</div><p class="paso" id="paso">Creando video…</p>'+
@@ -102,7 +101,7 @@ $("render").addEventListener("click",()=>{
     const a=$("anillo"),pc=$("pct");
     if(a)a.style.setProperty("--p",pct+"%");if(pc)pc.textContent=pct+"%";
   },3000);
-  window.open(url,"_blank");
+  renderEnSegundoPlano(m);
   const t0=Date.now();
   const sondeo=sondeoActivo=setInterval(async()=>{
     try{
@@ -119,6 +118,63 @@ $("render").addEventListener("click",()=>{
     }catch(e){}
   },15000);
 });
+
+async function renderEnSegundoPlano(m){
+  const esc=m.escenas||[];
+  const total=esc.reduce((a,e)=>a+(+(e.duracion_s||e.duracion)||0),0);
+  const cv=document.createElement("canvas");cv.width=540;cv.height=960;
+  const ctx=cv.getContext("2d");
+  const stream=cv.captureStream(30);
+  const mime=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"]
+    .find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!mime){$("estado").textContent="Este navegador no puede grabar video aquí.";return}
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
+  const trozos=[];rec.ondataavailable=e=>trozos.push(e.data);
+  const fin=new Promise(r=>rec.onstop=r);
+  rec.start(500);
+  const t0=performance.now();
+  function escenaEn(t){let a=0;for(const e of esc){const d=+(e.duracion_s||e.duracion)||0;
+    if(t<a+d)return{e,local:t-a,d};a+=d}return{e:esc[esc.length-1],local:0,d:1}}
+  function dibujar(){
+    const t=(performance.now()-t0)/1000;
+    if(t>=total){rec.stop();return}
+    const{e,local,d}=escenaEn(t);
+    const g=ctx.createLinearGradient(0,0,0,960);
+    g.addColorStop(0,"#f4efe6");g.addColorStop(1,"#c9a877");
+    ctx.fillStyle=g;ctx.fillRect(0,0,540,960);
+    const cx=270,cy=430,zoom=1+0.08*(local/d);
+    ctx.save();ctx.translate(cx,cy);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
+    ctx.strokeStyle="#3a3026";ctx.lineWidth=5;
+    for(let r=210;r>60;r-=36){ctx.beginPath();ctx.arc(cx,cy,r,0,6.29);ctx.stroke()}
+    for(let i=0;i<70;i++){const y=cy-200+i*6;ctx.strokeStyle="rgba(58,48,38,.28)";ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(cx-200,y);ctx.lineTo(cx+200,y+70);ctx.stroke()}
+    ctx.fillStyle="#d2fa1b";ctx.beginPath();ctx.arc(cx,cy,42,0,6.29);ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle="#5c4026";ctx.lineWidth=3;ctx.strokeRect(22,22,496,916);
+    const gancho=e.texto_en_pantalla||e.gancho||"";
+    if(gancho){ctx.fillStyle="rgba(244,239,230,.94)";ctx.fillRect(50,650,440,74);
+      ctx.fillStyle="#1a1a1a";ctx.font="700 30px Georgia";ctx.textAlign="center";
+      ctx.fillText(gancho,270,698,420)}
+    const texto=(e.narracion||e.texto||"").split(/\s+/).filter(Boolean);
+    const bloques=[];for(let i=0;i<texto.length;i+=3)bloques.push(texto.slice(i,i+3).join(" "));
+    if(bloques.length){const idx=Math.min(bloques.length-1,Math.floor(local/d*bloques.length));
+      ctx.fillStyle="rgba(244,239,230,.94)";ctx.fillRect(60,790,420,58);
+      ctx.fillStyle="#1a1a1a";ctx.font="26px Georgia";ctx.textAlign="center";
+      ctx.fillText(bloques[idx],270,828,400)}
+    const pct=Math.min(99,Math.floor(t/total*100));
+    const a=$("anillo"),pc=$("pct");
+    if(a)a.style.setProperty("--p",pct+"%");if(pc)pc.textContent=pct+"%";
+    requestAnimationFrame(dibujar);
+  }
+  dibujar();
+  await fin;
+  const blob=new Blob(trozos,{type:mime});
+  const urlVideo=URL.createObjectURL(blob);
+  const ext=mime.includes("mp4")?"mp4":"webm";
+  clearInterval(sondeoActivo);clearInterval(rotarActivo);
+  $("salida").innerHTML='<video controls playsinline src="'+urlVideo+'"></video>';
+  $("estado").innerHTML='Listo: video renderizado en segundo plano. <a class="descarga" href="'+urlVideo+'" download="recorri-dos.'+ext+'">Exportar '+ext.toUpperCase()+'</a>';
+}
 </script>
 </body>
 </html>
