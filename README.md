@@ -27,9 +27,23 @@ obliga a quedarse.
 4. O en GitHub: pestaña **Actions → Render video desde JSON → Run workflow**,
    elige el manifiesto y descarga el MP4 del artefacto.
 
+## Voz desde el JSON
+
+El render genera la voz y el video según el manifiesto:
+
+- Cada escena lleva `"texto"`: la locución de esa escena.
+- `"voz": {"motor": "edge-tts", "voz": "es-MX-JorgeNeural", "velocidad": "+0%"}`
+  elige la voz (otras: `es-MX-DaliaNeural`, `es-ES-AlvaroNeural`).
+- Una sola voz por escena, jamás encimada: cada locución arranca en su
+  escena y se acelera con `atempo` si no cabe.
+- `"audio"` opcional es pista de fondo ya mezclada (`"audio_volumen"` 0–1).
+- Sin `"texto"` ni `"audio"`, la salida es muda.
+- La app `index.html` edita escenas, gancho, texto y voz, y exporta el JSON.
+- Requiere `edge-tts` (`pip install edge-tts`); respaldo `espeak-ng`.
+
 ## Reglas duras
 
 - Duración exacta = suma de escenas, verificada con ffprobe al final.
-- Una sola pista de audio, ya mezclada, o salida muda. Jamás voces encimadas.
+- Una sola voz por escena. Jamás voces encimadas.
 - Sin subtítulos quemados por defecto; el letrero del gancho es parte de la escena.
 - Requiere `ffmpeg` y `ffprobe` en el PATH.

@@ -76,7 +76,7 @@
     background:#fff;color:var(--tinta);font-size:1rem;
   }
   input::placeholder,textarea::placeholder{color:#9aa3b2}
-  input.invalido{border-color:var(--error);background:#fdf1ef}
+  input.invalido,select.invalido{border-color:var(--error);background:#fdf1ef}
   .nota{font-size:.82rem;color:var(--tinta2);margin-top:5px;line-height:1.4}
 
   /* ---------- Escenas ---------- */
@@ -106,7 +106,11 @@
   .tipo button[aria-pressed="true"]{background:var(--azul2);color:var(--crema2)}
   .fila{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
   @media (max-width:560px){ .fila{grid-template-columns:1fr} }
-  .gancho-campo{margin-top:14px}
+  .gancho-campo,.texto-campo{margin-top:14px}
+  textarea.locucion{
+    min-height:96px;resize:vertical;
+    font-family:inherit;font-size:1rem;line-height:1.45;
+  }
   .agregar{
     width:100%;min-height:50px;border-radius:var(--radio);border:2px dashed var(--dorado);
     background:rgba(201,162,75,.08);color:var(--azul2);font-weight:700;font-size:1rem;
@@ -206,7 +210,7 @@
   <div>
     <section aria-labelledby="h-proyecto">
       <h2 id="h-proyecto">1 · Proyecto</h2>
-      <p class="ayuda">Datos del manifiesto que lee <code>engine/render.py</code>. El formato es fijo: vertical 1080 × 1920.</p>
+      <p class="ayuda">Datos del manifiesto que lee <code>engine/render.py</code>. El formato es fijo: vertical 1080 × 1920, y la voz se genera desde el texto de cada escena.</p>
       <div class="tarjeta">
         <div class="grid2">
           <div>
@@ -218,12 +222,26 @@
             <input type="text" id="f-salida" value="salida/recorri-dos-001.mp4" autocomplete="off" spellcheck="false">
           </div>
           <div>
-            <label for="f-audio">Audio <span class="opt">(opcional, vacío = sin audio)</span></label>
-            <input type="text" id="f-audio" value="" placeholder="assets/voz.mp3" autocomplete="off" spellcheck="false">
+            <label for="f-audio">Audio de fondo <span class="opt">(opcional)</span></label>
+            <input type="text" id="f-audio" value="" placeholder="assets/fondo.mp3" autocomplete="off" spellcheck="false">
           </div>
           <div>
             <label for="f-fps">FPS</label>
             <input type="number" id="f-fps" value="30" min="1" max="120" step="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="f-voz">Voz de la locución <span class="opt">(edge-tts)</span></label>
+            <select id="f-voz">
+              <option value="es-MX-JorgeNeural" selected>Jorge · es-MX-JorgeNeural</option>
+              <option value="es-MX-DaliaNeural">Dalia · es-MX-DaliaNeural</option>
+              <option value="es-ES-AlvaroNeural">Álvaro · es-ES-AlvaroNeural</option>
+              <option value="es-ES-ElviraNeural">Elvira · es-ES-ElviraNeural</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-velocidad">Velocidad de la voz</label>
+            <input type="text" id="f-velocidad" value="+0%" placeholder="+0%" autocomplete="off" spellcheck="false" inputmode="text">
+            <p class="nota">Formato edge-tts: <code>+0%</code> normal, <code>-10%</code> más lenta, <code>+10%</code> más rápida.</p>
           </div>
         </div>
       </div>
@@ -231,7 +249,7 @@
 
     <section aria-labelledby="h-escenas">
       <h2 id="h-escenas">2 · Escenas</h2>
-      <p class="ayuda">Ruta del archivo dentro del repo, duración y zoom. El gancho es la pregunta incompleta sobre la imagen; déjalo vacío y la escena va sin letrero.</p>
+      <p class="ayuda">Ruta del archivo dentro del repo, duración y zoom. El gancho es la pregunta incompleta sobre la imagen; el texto es la locución que el render convierte en voz para esa escena.</p>
       <div id="escenas"></div>
       <button type="button" class="agregar" id="btn-agregar">＋ Agregar escena</button>
     </section>
@@ -286,7 +304,7 @@
 
 <footer>
   Cierre fijo de la serie en cada manifiesto: «Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria».
-  Flujo: edita aquí → descarga el <code>.json</code> → súbelo al repo junto a los archivos de <code>assets/</code> → corre el render en Actions.
+  Flujo: edita aquí → descarga el <code>.json</code> → súbelo al repo junto a los archivos de <code>assets/</code> → corre el render en Actions y genera la voz y el video según el JSON.
 </footer>
 
 <script>
@@ -298,8 +316,8 @@
 
   var estado = {
     escenas: [
-      { tipo:"imagen", archivo:"assets/escena-01.jpg", duracion:4, gancho:"¿Por qué reaccionas…", zoom:1.08 },
-      { tipo:"imagen", archivo:"assets/escena-02.jpg", duracion:6, gancho:"", zoom:1.05 }
+      { tipo:"imagen", archivo:"assets/escena-01.jpg", duracion:4, gancho:"¿Por qué reaccionas…", texto:"¿Por qué reaccionas antes de pensar?", zoom:1.08 },
+      { tipo:"imagen", archivo:"assets/escena-02.jpg", duracion:6, gancho:"", texto:"Tu alarma no te odia. Te quiere viva, pero exagera. Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria.", zoom:1.05 }
     ]
   };
 
@@ -319,6 +337,30 @@
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
       .replace(/"/g,"&quot;");
   }
+  function normalizarVelocidad(v){
+    var s = String(v == null ? "" : v).trim();
+    if (/^[+-]?\d+$/.test(s)) s += "%";
+    if (/^\d+%$/.test(s)) s = "+" + s;
+    return s;
+  }
+  function velocidadValida(v){
+    return /^[+-]\d+%$/.test(normalizarVelocidad(v));
+  }
+  function fijarVoz(valor){
+    var select = $("f-voz");
+    var voz = String(valor == null ? "" : valor).trim();
+    if (!voz) return;
+    var existe = Array.prototype.some.call(select.options, function(op){
+      return op.value === voz;
+    });
+    if (!existe){
+      var op = document.createElement("option");
+      op.value = voz;
+      op.textContent = voz;
+      select.appendChild(op);
+    }
+    select.value = voz;
+  }
 
   /* ---------- Construcción del manifiesto ---------- */
   function manifiesto(){
@@ -330,12 +372,18 @@
       alto: 1920,
       fps: Math.round(num($("f-fps").value, 30)),
       audio: audio === "" ? null : audio,
+      voz: {
+        motor: "edge-tts",
+        voz: $("f-voz").value,
+        velocidad: normalizarVelocidad($("f-velocidad").value)
+      },
       vector_gancho: VECTOR,
       escenas: estado.escenas.map(function(e){
         var s = {};
         s[e.tipo === "video" ? "video" : "imagen"] = e.archivo.trim();
         s.duracion = redondea(num(e.duracion, 0), 2);
         s.gancho = e.gancho.trim();
+        s.texto = (e.texto || "").trim();
         s.zoom = redondea(num(e.zoom, 1), 2);
         return s;
       }),
@@ -348,6 +396,8 @@
     if (!m.id) lista.push("falta el ID");
     if (!m.salida) lista.push("falta la ruta de salida");
     if (!(m.fps >= 1 && m.fps <= 120)) lista.push("FPS fuera de rango (1–120)");
+    if (!m.voz.voz) lista.push("falta la voz de la locución");
+    if (!velocidadValida(m.voz.velocidad)) lista.push("velocidad de voz con formato +0%, -10% o +10%");
     if (!m.escenas.length) lista.push("agrega al menos una escena");
     m.escenas.forEach(function(e, i){
       var archivo = e.imagen || e.video || "";
@@ -388,7 +438,9 @@
             '<input type="number" id="zoom-' + i + '" data-campo="zoom" value="' + esc(e.zoom) + '" min="1" max="3" step="0.01" inputmode="decimal"></div>' +
         '</div>' +
         '<div class="gancho-campo"><label for="gancho-' + i + '">Gancho <span class="opt">(pregunta incompleta; vacío = sin letrero)</span></label>' +
-          '<input type="text" id="gancho-' + i + '" data-campo="gancho" value="' + esc(e.gancho) + '" placeholder="¿Por qué reaccionas…" autocomplete="off"></div>';
+          '<input type="text" id="gancho-' + i + '" data-campo="gancho" value="' + esc(e.gancho) + '" placeholder="¿Por qué reaccionas…" autocomplete="off"></div>' +
+        '<div class="texto-campo"><label for="texto-' + i + '">Texto de locución <span class="opt">(lo dice la voz en esta escena; vacío = sin voz)</span></label>' +
+          '<textarea class="locucion" id="texto-' + i + '" data-campo="texto" rows="3" placeholder="Texto que dirá la voz en esta escena…">' + esc(e.texto || "") + '</textarea></div>';
 
       card.querySelectorAll("[data-tipo]").forEach(function(btn){
         btn.addEventListener("click", function(){
@@ -427,12 +479,14 @@
     elJson.textContent = JSON.stringify(m, null, 2);
 
     var total = m.escenas.reduce(function(a, e){ return a + (e.duracion > 0 ? e.duracion : 0); }, 0);
+    var hayTexto = m.escenas.some(function(e){ return !!e.texto; });
+    var nombreVoz = m.voz.voz.replace(/^es-(MX|ES)-/, "").replace(/Neural$/, "");
     $("resumen").innerHTML =
       '<span class="chip"><b>' + m.escenas.length + '</b> ' + (m.escenas.length === 1 ? "escena" : "escenas") + '</span>' +
       '<span class="chip"><b>' + redondea(total, 1) + ' s</b> en total</span>' +
       '<span class="chip"><b>1080 × 1920</b> · 9:16</span>' +
       '<span class="chip"><b>' + m.fps + '</b> fps</span>' +
-      '<span class="chip">Audio: <b>' + (m.audio ? "sí" : "sin audio") + '</b></span>';
+      '<span class="chip">Voz: <b>' + (hayTexto ? esc(nombreVoz) + ' ' + esc(m.voz.velocidad) : "sin texto") + '</b></span>';
 
     /* Vista previa: primera escena */
     var primera = estado.escenas[0];
@@ -470,6 +524,8 @@
     var errs = errores(m);
     $("f-id").classList.toggle("invalido", !m.id);
     $("f-salida").classList.toggle("invalido", !m.salida);
+    $("f-voz").classList.toggle("invalido", !m.voz.voz);
+    $("f-velocidad").classList.toggle("invalido", !velocidadValida(m.voz.velocidad));
     $("btn-descargar").disabled = errs.length > 0;
     if (errs.length){
       elEstado.textContent = "Para descargar: " + errs.join(" · ") + ".";
@@ -491,8 +547,9 @@
   }
 
   /* ---------- Acciones ---------- */
-  ["f-id","f-salida","f-audio","f-fps"].forEach(function(id){
+  ["f-id","f-salida","f-audio","f-fps","f-voz","f-velocidad"].forEach(function(id){
     $(id).addEventListener("input", actualizar);
+    $(id).addEventListener("change", actualizar);
   });
 
   $("btn-agregar").addEventListener("click", function(){
@@ -500,7 +557,7 @@
     estado.escenas.push({
       tipo: "imagen",
       archivo: "assets/escena-" + (n < 10 ? "0" : "") + n + ".jpg",
-      duracion: 5, gancho: "", zoom: 1.05
+      duracion: 5, gancho: "", texto: "", zoom: 1.05
     });
     pintarEscenas(); actualizar();
     var ultima = elEscenas.lastElementChild;
@@ -566,6 +623,11 @@
     $("f-audio").value = datos.audio == null ? "" : String(datos.audio);
     if (datos.fps != null) $("f-fps").value = num(datos.fps, 30);
 
+    var cfgVoz = (datos.voz && typeof datos.voz === "object") ? datos.voz : {};
+    if (typeof datos.voz === "string") cfgVoz = { voz: datos.voz };
+    if (cfgVoz.voz != null) fijarVoz(cfgVoz.voz);
+    if (cfgVoz.velocidad != null) $("f-velocidad").value = normalizarVelocidad(cfgVoz.velocidad);
+
     estado.escenas = datos.escenas.map(function(e){
       e = e || {};
       var tipo = e.video != null ? "video" : (e.tipo === "video" ? "video" : "imagen");
@@ -574,6 +636,7 @@
         archivo: String(e.imagen != null ? e.imagen : (e.video != null ? e.video : (e.archivo != null ? e.archivo : ""))),
         duracion: num(e.duracion != null ? e.duracion : e.duracion_s, 5),
         gancho: e.gancho == null ? "" : String(e.gancho),
+        texto: e.texto == null ? "" : String(e.texto),
         zoom: num(e.zoom, 1.05)
       };
     });
