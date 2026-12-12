@@ -25,123 +25,57 @@ small{color:var(--suave)}
 <body>
 <header>
 <h1>Recorri-Dos · JSON → MP4</h1>
-<p>Agrega tu JSON y tus imágenes. La interfaz renderiza en GitHub Actions y te entrega el MP4 100% fiel: 1080×1920, 30 fps, duración exacta, voz por escena sin encimados, sin subtítulos quemados.</p>
+<p>Pega tu JSON. El repositorio lo interpreta y traduce: genera las imágenes desde descripcion_visual, la voz desde narracion y te entrega el MP4 100% fiel: 1080×1920, 30 fps, duración exacta, una voz por escena sin encimados. Sin adjuntar imágenes. Sin token.</p>
 <p><small>Autor: Victor Jose Vazquez Preciado</small></p>
 </header>
 <main>
 <section class="panel">
 <label>1 · Tu JSON</label>
 <textarea id="json" spellcheck="false"></textarea>
-<label>2 · Imágenes o videos de las escenas (se emparejan por nombre con assets/)</label>
-<input id="archivos" type="file" multiple accept="image/*,video/*,audio/*">
-<label>3 · Token de GitHub (fine-grained, solo este repo, Contents y Actions en lectura/escritura). No se guarda.</label>
-<input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
 <div id="validacion"></div>
 </section>
 <section class="panel">
-<button id="render">Renderizar y entregar MP4</button>
+<button id="render">Enviar JSON al repositorio y renderizar</button>
 <p id="estado"></p>
 <div id="salida"></div>
 </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 <script>
-const REPO="victorv280598-hash/recorri-dos-jason-render", RAMA="main";
+const REPO="victorv280598-hash/recorri-dos-jason-render";
 const CIERRE="Aquí recorremos dos veces: hacia afuera y hacia adentro. Sígueme para tu pausa diaria";
 const $=id=>document.getElementById(id);
-const ejemplo={id:"ejemplo-gancho",autor:"Victor Jose Vazquez Preciado",salida:"output/ejemplo-gancho.mp4",ancho:1080,alto:1920,fps:30,audio:null,
+const ejemplo={indice_proyecto:{id_trazable:"[VID-REC-20261211, 3]",titulo:"Recorri-Dos · Ritmo Circadiano",version:"10.1-80s",idioma:"es-MX",duracion_estimada_seg:80},
+salida:"salida/recorri-dos-001.mp4",
+configuracion_tecnica:{resolucion:"1080x1920",fps:30,formato_salida:"mp4"},
+subtitulos_globales:{mostrar:true,palabras_por_bloque:3},
 voz:{motor:"edge-tts",voz:"es-MX-JorgeNeural",velocidad:"+0%"},
-vector_gancho:"El gancho NO son los ojos. El gancho es la pregunta incompleta puesta sobre la imagen. La imagen pone la emoción, la pregunta deja el hueco y el hueco obliga a quedarse.",
-escenas:[{imagen:"assets/escena-01.jpg",duracion:4,gancho:"¿Por qué reaccionas…",zoom:1.08,texto:"¿Por qué reaccionas antes de pensar?"},
-{imagen:"assets/escena-02.jpg",duracion:14,gancho:null,zoom:1.05,texto:"Tu alarma no te odia. Te quiere viva, pero exagera. "+CIERRE+"."}],
-cierre:CIERRE};
+escenas:[
+{duracion_s:3.5,texto_en_pantalla:"«¿Sabías que tu reloj…»",narracion:"¿Sabías que tu reloj interno se desajusta?",descripcion_visual:"Primer plano de rostro, ojos muy abiertos con alarma",movimiento_camara:"dolly_in_veloz"},
+{duracion_s:12.5,texto_en_pantalla:"RELOJ MAESTRO NSQ",narracion:"En el hipotálamo, el núcleo supraquiasmático recibe la luz retiniana y marca el ritmo biológico de cada célula de tu cuerpo.",descripcion_visual:"Silueta anatómica cerebral destacando el núcleo supraquiasmático",movimiento_camara:"slow_zoom_continuo"},
+{duracion_s:7,texto_en_pantalla:"RECORRI-DOS",narracion:CIERRE+".",descripcion_visual:"Emblema circular minimalista en tinta sobre pergamino crema",movimiento_camara:"fijo_centrado"}]};
 $("json").value=JSON.stringify(ejemplo,null,2);
-function manifiesto(){return JSON.parse($("json").value)}
 function validar(){
-  const v=$("validacion"); let m;
-  try{m=manifiesto()}catch(e){v.innerHTML='<p class="mal">JSON no válido: '+e.message+"</p>";return null}
-  const avisos=[],esc=m.escenas||[];
+  const v=$("validacion");let m;
+  try{m=JSON.parse($("json").value)}catch(e){v.innerHTML='<p class="mal">JSON no válido: '+e.message+"</p>";return null}
+  const esc=m.escenas||[],avisos=[];
   if(!esc.length)avisos.push("Sin escenas");
-  if(esc[0]&&!esc[0].gancho)avisos.push("Vector gancho: la primera escena no trae pregunta incompleta");
   esc.forEach((e,i)=>{
-    if(e.gancho&&!/(\u2026|\.\.\.)$/.test(e.gancho.trim()))avisos.push("Escena "+(i+1)+": el gancho debe quedar incompleto (…)");
-    if(e.texto){const ppm=e.texto.split(/\s+/).length/e.duracion*60;
-      if(ppm>165)avisos.push("Escena "+(i+1)+": ritmo "+Math.round(ppm)+" palabras/min, apretado")}
+    if(!e.descripcion_visual&&!e.imagen)avisos.push("Escena "+(i+1)+": sin descripcion_visual");
+    if(!(e.narracion||e.texto))avisos.push("Escena "+(i+1)+": sin narracion");
   });
-  const ultimo=esc.length?(esc[esc.length-1].texto||""):"";
-  if(ultimo&&!ultimo.includes(CIERRE))avisos.push("Cierre exacto ausente en la última locución");
-  const total=esc.reduce((a,e)=>a+(+e.duracion||0),0);
-  v.innerHTML="<p>"+esc.length+" escenas · "+total.toFixed(1)+" s · "+(m.ancho||1080)+"×"+(m.alto||1920)+" · "+(m.fps||30)+" fps</p>"+
-    (avisos.length?avisos.map(a=>'<p class="mal">Revisar: '+a+"</p>").join(""):'<p class="ok">Cumple tus requerimientos</p>');
+  const total=esc.reduce((a,e)=>a+(+(e.duracion_s||e.duracion)||0),0);
+  v.innerHTML="<p>"+esc.length+" escenas · "+total.toFixed(1)+" s · el repositorio genera imágenes y voz desde el JSON</p>"+
+   (avisos.length?avisos.map(a=>'<p class="mal">Revisar: '+a+"</p>").join(""):'<p class="ok">Cumple tus requerimientos</p>');
   return m;
 }
 $("json").addEventListener("input",validar);validar();
-function estado(t){$("estado").textContent=t}
-async function api(ruta,opciones={}){
-  const r=await fetch("https://api.github.com/repos/"+REPO+ruta,{...opciones,
-    headers:{Authorization:"Bearer "+$("token").value.trim(),
-      Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
-      ...(opciones.headers||{})}});
-  if(!r.ok)throw new Error("GitHub "+r.status+": "+(await r.text()).slice(0,300));
-  return r;
-}
-const b64=buf=>{let s="";const b=new Uint8Array(buf);
-  for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));
-  return btoa(s)};
-async function subir(ruta,contenidoB64){
-  let sha;
-  try{const r=await api("/contents/"+ruta+"?ref="+RAMA);sha=(await r.json()).sha}catch(e){}
-  await api("/contents/"+ruta,{method:"PUT",body:JSON.stringify(
-    {message:"Render desde la interfaz",content:contenidoB64,branch:RAMA,...(sha?{sha}:{})})});
-}
-const espera=ms=>new Promise(r=>setTimeout(r,ms));
-$("render").addEventListener("click",async()=>{
-  const m=validar(); if(!m)return;
-  if(!$("token").value.trim()){estado("Falta tu token de GitHub.");return}
-  $("render").disabled=true;$("salida").innerHTML="";
-  try{
-    const archivos=[...$("archivos").files];
-    const pedidos=new Set();
-    (m.escenas||[]).forEach(e=>{const r=e.video||e.imagen;if(r)pedidos.add(r.split("/").pop())});
-    if(m.audio)pedidos.add(m.audio.split("/").pop());
-    for(const nombre of pedidos){
-      const f=archivos.find(a=>a.name===nombre);
-      if(!f)throw new Error("Falta subir el archivo "+nombre);
-      estado("Subiendo assets/"+nombre+"…");
-      await subir("assets/"+nombre,b64(await f.arrayBuffer()));
-    }
-    estado("Subiendo tu JSON…");
-    await subir("config/render-actual.json",b64(new TextEncoder().encode(JSON.stringify(m,null,2))));
-    const antes=new Date().toISOString();
-    estado("Disparando el render en GitHub Actions…");
-    await api("/actions/workflows/render.yml/dispatches",{method:"POST",
-      body:JSON.stringify({ref:RAMA,inputs:{manifiesto:"config/render-actual.json"}})});
-    let run=null;
-    for(let i=0;i<60&&!run;i++){await espera(5000);
-      const r=await api("/actions/runs?event=workflow_dispatch&per_page=5");
-      run=((await r.json()).workflow_runs||[]).find(x=>x.created_at>=antes&&x.name.includes("Render"));
-      estado("Esperando la corrida…");}
-    if(!run)throw new Error("No apareció la corrida en Actions");
-    while(run.status!=="completed"){await espera(8000);
-      const r=await api("/actions/runs/"+run.id);run=await r.json();
-      estado("Renderizando en GitHub… "+run.status);}
-    if(run.conclusion!=="success")throw new Error("El render falló: "+run.html_url);
-    estado("Descargando tu MP4…");
-    const ra=await api("/actions/runs/"+run.id+"/artifacts");
-    const art=((await ra.json()).artifacts||[])[0];
-    if(!art)throw new Error("La corrida no dejó artefacto MP4");
-    const rz=await api("/actions/artifacts/"+art.id+"/zip");
-    const zip=new Uint8Array(await rz.arrayBuffer());
-    const archivosZip=fflate.unzipSync(zip);
-    const nombreMp4=Object.keys(archivosZip).find(n=>n.endsWith(".mp4"));
-    if(!nombreMp4)throw new Error("El artefacto no trae MP4");
-    const blob=new Blob([archivosZip[nombreMp4]],{type:"video/mp4"});
-    const url=URL.createObjectURL(blob);
-    estado("Listo. MP4 verificado por el motor antes de entregarse.");
-    $("salida").innerHTML='<video controls playsinline src="'+url+'"></video>'+
-      '<p><a class="descarga" download="'+nombreMp4.split("/").pop()+'" href="'+url+'">Descargar '+nombreMp4.split("/").pop()+"</a></p>";
-  }catch(e){estado("Error: "+e.message)}
-  $("render").disabled=false;
+$("render").addEventListener("click",()=>{
+  const m=validar();if(!m)return;
+  const url="https://github.com/"+REPO+"/new/main?filename=config/render-actual.json&value="+
+    encodeURIComponent(JSON.stringify(m,null,2));
+  $("estado").textContent="Se abre GitHub con tu JSON listo: toca Commit changes. El repositorio renderiza solo y el MP4 queda en Actions como artefacto video-renderizado.";
+  $("salida").innerHTML='<p><a class="descarga" target="_blank" href="https://github.com/'+REPO+'/actions">Ver render y descargar MP4 en Actions</a></p>';
+  window.open(url,"_blank");
 });
 </script>
 </body>
