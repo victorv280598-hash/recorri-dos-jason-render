@@ -47,3 +47,10 @@ El render genera la voz y el video según el manifiesto:
 - Una sola voz por escena. Jamás voces encimadas.
 - Sin subtítulos quemados por defecto; el letrero del gancho es parte de la escena.
 - Requiere `ffmpeg` y `ffprobe` en el PATH.
+
+## Verificación de especificaciones
+
+`python3 tests/verificar.py` genera activos sintéticos y comprueba que el
+MP4 cumple el JSON de entrada: duración exacta, 1080×1920, fps, una sola
+pista de audio o salida muda, y voz dentro de la ventana de cada escena.
+En GitHub corre solo en cada push (workflow **Verificar especificaciones**).
