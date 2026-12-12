@@ -276,7 +276,9 @@ def main():
         "dolly_in_veloz": 1.18, "slow_zoom_continuo": 1.10,
         "paneo_horizontal_suave": 1.06, "traveling_circular": 1.12,
         "retroceso_lento": 1.02, "fijo_centrado": 1.01}
-    for e in m.get("escenas") or []:
+    for _i, e in enumerate(m.get("escenas") or []):
+        if _i > 0:
+            e["gancho"] = ""  # el letrero gancho solo abre la pieza
         e.setdefault("duracion", e.get("duracion_s"))
         e.setdefault("texto", e.get("narracion", ""))
         e.setdefault("gancho", e.get("texto_en_pantalla", ""))
@@ -333,6 +335,8 @@ def main():
             v["duracion"] = dur / partes
             v["zoom"] = float(e.get("zoom", 1.05)) + (0.03 if k % 2 else 0.0)
             v["paneo"] = k % 3  # 0 centro, 1 izquierda, 2 derecha
+            v["duracion_escena"] = dur
+            v["offset_escena"] = k * dur / partes
             if k > 0:
                 v["gancho"] = ""
             visuales.append(v)
@@ -365,19 +369,23 @@ def main():
                  ",vignette=angle=PI/4.2"
                  ",noise=alls=5:allf=t+u"
                  ",unsharp=5:5:0.55:5:5:0.0"
-                 f",fade=t=in:st=0:d=0.45,fade=t=out:st={max(0, dur-0.45):.2f}:d=0.45")
+                 + (",fade=t=in:st=0:d=0.45" if i == 0 else ""))
         if m.get("subtitulos") and e.get("texto"):
             palabras = e["texto"].split()
             bloque = int(m.get("subtitulos_palabras", 3))
             bloques = [" ".join(palabras[k:k+bloque])
                        for k in range(0, len(palabras), bloque)]
-            paso = dur / max(1, len(bloques))
+            # Los bloques corren sobre la escena completa, no se reinician
+            # en cada subescena visual (eso congelaba el subtítulo inicial).
+            dur_esc = float(e.get("duracion_escena", dur))
+            offset = float(e.get("offset_escena", 0))
+            paso = dur_esc / max(1, len(bloques))
             for j, txt_b in enumerate(bloques):
                 t = txt_b.replace("'", "\\'").replace(":", "\\:")
                 base += (f",drawtext=text='{t}':fontsize=54"
                          f":fontcolor=0x1A1A1A:box=1:boxcolor=0xF4EFE6@0.92"
                          f":boxborderw=18:x=(w-text_w)/2:y=h*0.84"
-                         f":enable='between(t,{j*paso:.2f},{(j+1)*paso:.2f})'")
+                         f":enable='between(t,{j*paso-offset:.2f},{(j+1)*paso-offset:.2f})'")
         if e.get("gancho"):
             txt = e["gancho"].replace("'", "\\'").replace(":", "\\:")
             base += (f",drawtext=text='{txt}':fontsize=64:fontcolor=0x1A1A1A"
